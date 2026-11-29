@@ -24,3 +24,14 @@ test. Short diagnostic timeouts must not become the business email retry policy.
 **How to apply:** Reuse the store's saved provider settings, but keep diagnostic
 connections and deadlines separate. A timeout does not prove non-delivery;
 advise checking the mailbox before retrying.
+
+The store's SMTP relay requires an authorized sender address; a successful
+SMTP login alone does not authorize arbitrary From addresses.
+
+**Why:** The owner confirmed delivery succeeded after changing the sender
+following a `550 Not allowed sender for this authenticated user` rejection.
+
+**How to apply:** For this rejection, check the configured sender against the
+mail account's permitted identities before changing passwords or application
+code. Keep notification recipients and the sender's display name separate;
+do not automatically rewrite sender addresses in other stores.
