@@ -56,12 +56,23 @@ interface EmailSettings {
   sendgridApiKey?: string;
 }
 
-class EmailService {
+interface SmtpTimeouts {
+  dnsTimeout: number;
+  connectionTimeout: number;
+  greetingTimeout: number;
+  socketTimeout: number;
+}
+
+export const TEST_SMTP_TIMEOUTS: SmtpTimeouts = {
+  dnsTimeout: 5000, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
+};
+
+export class EmailService {
   private nodemailerTransporter: Transporter | null = null;
   private sendgridInitialized: boolean = false;
   private settings: EmailSettings | null = null;
 
-  constructor() {
+  constructor(private readonly smtpTimeouts?: SmtpTimeouts) {
     // Initialize default nodemailer
     this.initializeNodemailer();
     
@@ -90,6 +101,7 @@ class EmailService {
       }
       
       const config = {
+        ...this.smtpTimeouts,
         host: customSettings?.smtpHost || 'localhost',
         port: port,
         // HELO name must be proper FQDN to avoid HELO_NO_DOMAIN
@@ -135,6 +147,17 @@ class EmailService {
     }
     
     await this.initializeNodemailer(settings);
+  }
+
+  async sendTestEmail(params: EmailParams, settings: EmailSettings): Promise<boolean> {
+    // A test must not replace the transport/configuration used by order emails.
+    const tester = new EmailService(TEST_SMTP_TIMEOUTS);
+    try {
+      await tester.updateSettings(settings);
+      return await tester.sendEmail({ ...params, sensitive: true });
+    } finally {
+      tester.nodemailerTransporter?.close();
+    }
   }
 
   async sendEmail(params: EmailParams): Promise<boolean> {

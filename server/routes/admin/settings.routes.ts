@@ -9,6 +9,7 @@ import { z } from "zod";
 import { deleteUploadFiles } from "../../utils/delete-upload-file";
 import { publicPaymentConfig } from "../../lib/payment-providers/public-config";
 import { preserveDisabledPaymentConfig } from "../../lib/payment-providers/availability";
+import { classifyTestEmailError } from "../../lib/test-email-error";
 
 const router = Router();
 
@@ -209,8 +210,8 @@ router.post("/test-email", isAuthenticated, async (req: any, res) => {
 
     const { toEmail } = req.body;
 
-    if (!toEmail) {
-      return res.status(400).json({ success: false, message: "Email address is required" });
+    if (!z.string().email().safeParse(toEmail).success) {
+      return res.status(400).json({ success: false, code: "recipient", message: "Valid email address is required" });
     }
 
     const db = await getDB();
@@ -219,11 +220,12 @@ router.post("/test-email", isAuthenticated, async (req: any, res) => {
     if (!settingsData?.emailNotificationsEnabled) {
       return res.status(400).json({
         success: false,
+        code: "disabled",
         message: "Email notifications are disabled in settings"
       });
     }
 
-    await emailService.updateSettings({
+    const transportSettings = {
       useSendgrid: settingsData.useSendgrid || false,
       sendgridApiKey: process.env.SENDGRID_API_KEY,
       smtpHost: settingsData.smtpHost,
@@ -231,7 +233,7 @@ router.post("/test-email", isAuthenticated, async (req: any, res) => {
       smtpSecure: settingsData.smtpSecure,
       smtpUser: settingsData.smtpUser,
       smtpPassword: settingsData.smtpPassword
-    });
+    };
 
     const storeName = settingsData.storeName || 'Ordis';
     const lang = settingsData.defaultLanguage || 'ru';
@@ -276,7 +278,7 @@ router.post("/test-email", isAuthenticated, async (req: any, res) => {
     const dir = isRTL ? 'rtl' : 'ltr';
     const textAlign = isRTL ? 'right' : 'left';
 
-    const emailSent = await emailService.sendEmail({
+    const emailSent = await emailService.sendTestEmail({
       to: toEmail,
       from: settingsData.orderNotificationFromEmail || 'noreply@ordis.co.il',
       fromName: settingsData.orderNotificationFromName || storeName,
@@ -292,7 +294,7 @@ router.post("/test-email", isAuthenticated, async (req: any, res) => {
           </p>
         </div>
       `
-    });
+    }, transportSettings);
 
     if (emailSent) {
       res.json({
@@ -307,16 +309,17 @@ router.post("/test-email", isAuthenticated, async (req: any, res) => {
     } else {
       res.status(500).json({
         success: false,
+        code: "failed",
         message: "Ошибка при отправке тестового письма",
-        detail: "sendEmail вернул false — проверьте SMTP-настройки"
       });
     }
-  } catch (error: any) {
-    console.error('Test email error:', error);
-    res.status(500).json({
+  } catch (error: unknown) {
+    const code = classifyTestEmailError(error);
+    console.error('Test email delivery failed:', code);
+    res.status(code === "timeout" ? 504 : 502).json({
       success: false,
+      code,
       message: "Ошибка при отправке тестового письма",
-      detail: error?.message || String(error)
     });
   }
 });

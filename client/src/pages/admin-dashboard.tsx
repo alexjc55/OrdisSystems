@@ -28,6 +28,7 @@ import { getLocalizedFieldForAdmin } from "@shared/multilingual-helpers";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { getMultilingualValue, createMultilingualUpdate } from "@/components/ui/multilingual-store-settings";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { requestTestEmail, TestEmailError } from "@/lib/test-email";
 import Header from "@/components/layout/header";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -4724,36 +4725,18 @@ export default function AdminDashboard() {
 
   // Test email mutation
   const testEmailMutation = useMutation({
-    mutationFn: async (toEmail: string) => {
-      console.log("Sending test email to:", toEmail);
-      
-      const response = await fetch("/api/test-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ toEmail })
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        const msg = error.message || "Не удалось отправить тестовое письмо";
-        const detail = error.detail ? `\n${error.detail}` : "";
-        throw new Error(msg + detail);
-      }
-
-      return response.json();
-    },
-    onSuccess: (data) => {
+    mutationFn: (toEmail: string) => requestTestEmail(toEmail),
+    onSuccess: () => {
       toast({
-        title: "✅ Успешно!",
-        description: data.message || "Тестовое письмо отправлено",
+        title: adminT("storeSettings.emailTestSuccessTitle"),
+        description: adminT("storeSettings.emailTestSuccess"),
         variant: "default"
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
-        title: "❌ Ошибка",
-        description: error.message || "Не удалось отправить тестовое письмо",
+        title: adminT("storeSettings.emailTestErrorTitle"),
+        description: adminT(`storeSettings.emailTestErrors.${error instanceof TestEmailError ? error.code : "failed"}`),
         variant: "destructive"
       });
     }

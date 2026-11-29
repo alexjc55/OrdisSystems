@@ -14,3 +14,13 @@ Order-mail delivery failures must remain visible in stores without online paymen
 **Why:** The owner chose to retain visibility of failed ordinary-order notifications while avoiding an empty panel in stores without online payment.
 
 **How to apply:** Without an online provider, hide the panel only when the failed-mail count is known to be zero. Show failures in a collapsed panel with a highlighted count. Do not interpret an unavailable queue as an empty queue or stop checking it while the panel is hidden.
+
+Diagnostic test delivery must use an isolated transport and must not replace
+the configuration used by queued business emails.
+
+**Why:** Order and payment emails can be sent concurrently with an administrator's
+test. Short diagnostic timeouts must not become the business email retry policy.
+
+**How to apply:** Reuse the store's saved provider settings, but keep diagnostic
+connections and deadlines separate. A timeout does not prove non-delivery;
+advise checking the mailbox before retrying.
