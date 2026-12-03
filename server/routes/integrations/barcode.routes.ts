@@ -31,7 +31,7 @@ router.get('/barcode/config', async (req: any, res) => {
 router.put('/admin/barcode/config', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });

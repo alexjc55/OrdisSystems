@@ -34,7 +34,7 @@ function resolvePaymentMethodNames(
 router.get('/orders', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user) {
       return res.status(401).json({ message: "User not found" });
@@ -54,7 +54,7 @@ router.get('/orders', isAuthenticated, async (req: any, res) => {
 router.get('/orders/my', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user) {
       return res.status(401).json({ message: "User not found" });

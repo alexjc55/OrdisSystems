@@ -21,8 +21,7 @@ router.get('/settings', async (req, res) => {
       const feedToken = randomUUID();
       settings = await storage.updateStoreSettings({ ...settings, feedToken }) as typeof settings;
     }
-    const user = (req as any).isAuthenticated?.() && (req as any).user?.id
-      ? await storage.getUser((req as any).user.id) : undefined;
+    const user = req.isAuthenticated() ? req.user : undefined;
     res.setHeader("Cache-Control", "private, no-store");
     res.json(settings && user?.role !== "admin" ? {
       ...settings,
@@ -37,7 +36,7 @@ router.get('/settings', async (req, res) => {
 router.post('/settings/regenerate-feed-token', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
     }
@@ -58,7 +57,7 @@ router.post('/settings/regenerate-feed-token', isAuthenticated, async (req: any,
 router.put('/settings', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
@@ -202,7 +201,7 @@ router.get('/favicon', async (req, res) => {
 router.post("/test-email", isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ success: false, message: "Admin access required" });
@@ -390,7 +389,7 @@ router.delete('/admin/closed-dates/:id', isAuthenticated, async (req: any, res) 
 
 router.delete('/admin/danger/all-orders', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     const db = await getDB();
     await db.execute(sql`DELETE FROM order_items`);
@@ -404,7 +403,7 @@ router.delete('/admin/danger/all-orders', isAuthenticated, async (req: any, res)
 
 router.delete('/admin/danger/all-users', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     const currentUserId = req.user.id;
     const db = await getDB();
@@ -432,7 +431,7 @@ router.delete('/admin/danger/all-users', isAuthenticated, async (req: any, res) 
 
 router.delete('/admin/danger/all-products', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     const db = await getDB();
 
@@ -460,7 +459,7 @@ router.delete('/admin/danger/all-products', isAuthenticated, async (req: any, re
 
 router.delete('/admin/danger/all-categories', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     const db = await getDB();
 
@@ -482,7 +481,7 @@ router.delete('/admin/danger/all-categories', isAuthenticated, async (req: any, 
 
 router.delete('/admin/danger/all-push', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: "Admin access required" });
     const db = await getDB();
     await db.execute(sql`DELETE FROM marketing_notifications`);

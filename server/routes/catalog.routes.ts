@@ -50,7 +50,7 @@ router.get('/categories', async (req, res) => {
 router.post('/categories', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -81,7 +81,7 @@ router.post('/categories', isAuthenticated, async (req: any, res) => {
 router.put('/categories/reorder', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== "admin" && user.role !== "worker" && user.email !== "alexjc55@gmail.com" && user.username !== "admin")) {
       return res.status(403).json({ message: "Admin access required" });
     }
@@ -109,7 +109,7 @@ router.put('/categories/reorder', isAuthenticated, async (req: any, res) => {
 router.put('/categories/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -136,7 +136,7 @@ router.put('/categories/:id', isAuthenticated, async (req: any, res) => {
 router.patch('/categories/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -173,7 +173,7 @@ router.patch('/categories/:id', isAuthenticated, async (req: any, res) => {
 router.delete('/categories/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== "admin" && user.role !== "worker" && user.email !== "alexjc55@gmail.com" && user.username !== "admin")) {
       return res.status(403).json({ message: "Admin access required" });
     }
@@ -354,7 +354,7 @@ router.get('/products/:id', async (req, res) => {
 router.post('/products', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -383,7 +383,7 @@ router.post('/products', isAuthenticated, async (req: any, res) => {
 router.put('/products/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -417,7 +417,7 @@ router.put('/admin/products/:id/branch-availability', isAuthenticated, async (re
   try {
     if (!BRANCHES_ENABLED) return res.status(404).json({ message: "Branches not enabled" });
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -467,7 +467,7 @@ router.put('/admin/products/:id/branch-availability', isAuthenticated, async (re
 router.patch('/products/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -510,7 +510,7 @@ router.patch('/products/:id', isAuthenticated, async (req: any, res) => {
 router.patch('/products/:id/availability', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -552,7 +552,7 @@ router.patch('/products/:id/availability', isAuthenticated, async (req: any, res
 router.patch('/products/:id/special-offer', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -574,7 +574,7 @@ router.patch('/products/:id/special-offer', isAuthenticated, async (req: any, re
 router.delete('/products/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -600,7 +600,7 @@ router.delete('/products/:id', isAuthenticated, async (req: any, res) => {
 router.post('/admin/optimize-images', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Только администраторы могут оптимизировать изображения" });
     }
@@ -641,7 +641,7 @@ router.post('/admin/optimize-images', isAuthenticated, async (req: any, res) => 
 router.post('/upload', isAuthenticated, upload.single('image'), processUploadedImage, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -658,7 +658,7 @@ router.post('/upload', isAuthenticated, upload.single('image'), processUploadedI
 router.delete('/admin/delete-image', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }

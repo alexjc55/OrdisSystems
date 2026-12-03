@@ -195,7 +195,7 @@ async function fetchExistingIds(platform: string) {
 
 router.post('/admin/catalog-import/parse-raw', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: 'Admin access required' });
 
     const { rawJson, url } = req.body;
@@ -224,7 +224,7 @@ router.post('/admin/catalog-import/parse-raw', isAuthenticated, async (req: any,
 
 router.post('/admin/catalog-import/fetch', isAuthenticated, async (req: any, res) => {
   try {
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: 'Admin access required' });
 
     const { url } = req.body;
@@ -264,7 +264,7 @@ router.post('/admin/catalog-import/fetch', isAuthenticated, async (req: any, res
 router.post('/admin/catalog-import/import', isAuthenticated, async (req: any, res) => {
   try {
     const db = await getDB();
-    const user = await storage.getUser(req.user.id);
+    const user = req.user;
     if (!user || user.role !== 'admin') return res.status(403).json({ message: 'Admin access required' });
 
     const { categories: categoriesToImport, items, targetLanguage, platform } = req.body;

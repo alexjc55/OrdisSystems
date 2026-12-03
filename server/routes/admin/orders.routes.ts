@@ -12,7 +12,7 @@ const router = Router();
 router.get('/admin/orders', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Admin access required" });
@@ -63,7 +63,7 @@ router.get('/admin/orders', isAuthenticated, async (req: any, res) => {
 router.post('/admin/orders', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Admin access required" });
@@ -81,7 +81,7 @@ router.post('/admin/orders', isAuthenticated, async (req: any, res) => {
 router.patch('/orders/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || (user.role !== "admin" && user.role !== "worker" && user.email !== "alexjc55@gmail.com" && user.username !== "admin")) {
       return res.status(403).json({ message: "Admin access required" });
@@ -113,7 +113,7 @@ router.patch('/orders/:id', isAuthenticated, async (req: any, res) => {
 router.put('/orders/:id/status', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || (user.role !== 'admin' && user.role !== 'worker')) {
       return res.status(403).json({ message: "Insufficient permissions" });

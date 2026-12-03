@@ -23,7 +23,7 @@ router.get('/themes/active', async (req, res) => {
 router.get('/admin/themes', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
@@ -40,7 +40,7 @@ router.get('/admin/themes', isAuthenticated, async (req: any, res) => {
 router.post('/admin/themes', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
@@ -74,7 +74,7 @@ router.post('/admin/themes', isAuthenticated, async (req: any, res) => {
 router.put('/admin/themes/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
@@ -267,7 +267,7 @@ router.put('/admin/themes/:id', isAuthenticated, async (req: any, res) => {
 router.post('/admin/themes/:id/activate', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
@@ -374,7 +374,7 @@ router.post('/admin/themes/:id/activate', isAuthenticated, async (req: any, res)
 router.delete('/admin/themes/:id', isAuthenticated, async (req: any, res) => {
   try {
     const userId = req.user.id;
-    const user = await storage.getUser(userId);
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Admin access required" });
