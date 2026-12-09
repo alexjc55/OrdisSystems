@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap');
 
 .ordis-admin {
   --oa-ink: #24352f;
@@ -222,4 +222,209 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .ordis-admin *, .ordis-admin *:before, .ordis-admin *:after { animation-duration:.01ms!important;transition-duration:.01ms!important; }
+}
+
+/* A distinct house style: deli counter ledger, not another generic SaaS sidebar. */
+.ordis-admin {
+  --oa-ink:#261d19;
+  --oa-muted:#7d6c60;
+  --oa-line:#dfd0be;
+  --oa-paper:#f5eee3;
+  --oa-surface:#fffaf2;
+  --oa-green:#791f27;
+  --oa-green-2:#9a3031;
+  --oa-mint:#f4e8dc;
+  --oa-lime:#edc76b;
+  --oa-amber:#f3e2bd;
+  --oa-red:#f4ded6;
+  background:
+    radial-gradient(ellipse at 92% 4%,#ead8c31a 0,transparent 32%),
+    #f5eee3;
+  color:#261d19;
+  font-family:'DM Sans',sans-serif;
+}
+.oa-shell {display:block;min-height:100vh}
+.oa-main {min-height:100vh}
+.oa-topbar {
+  height:86px;padding:0 clamp(22px,4.3vw,66px);
+  background:#681a20;color:#f9edda;border:0;position:relative;
+}
+.oa-topbar:after {
+  content:"";position:absolute;left:0;right:0;bottom:0;height:4px;
+  background:repeating-linear-gradient(90deg,#d6ae64 0 18px,#681a20 18px 24px);
+}
+.oa-brand {padding:0;gap:13px}
+.oa-brand-mark {
+  width:44px;height:44px;border-radius:50%;background:#edcf91;color:#681a20;
+  box-shadow:0 0 0 3px #681a20,0 0 0 4px #edcf91;
+}
+.oa-brand-name {
+  color:#fff2dc;font:700 24px/1 'Fraunces',Georgia,serif;letter-spacing:-.04em;
+}
+.oa-brand-caption {color:#d9bfa2;font-size:8px;letter-spacing:.18em;margin-top:6px}
+.oa-brand-seal {
+  margin-left:9px;padding-left:13px;border-left:1px solid #b27c67;
+  color:#e9c986;font:700 8px/1.45 'DM Sans',sans-serif;letter-spacing:.1em;
+}
+.oa-top-right {gap:12px}
+.oa-search input {width:175px;background:#7d3035;border:1px solid #96565a;color:#fff6e8}
+.oa-search input::placeholder {color:#e1c5b7}
+.oa-search svg {color:#e5cda5}
+.oa-search input:focus {background:#7d3035;border-color:#e8cb8c}
+.oa-lang {border-color:#96565a}
+.oa-lang button {color:#e4c6b8}
+.oa-lang button.chosen {background:#edcf91;color:#681a20}
+.oa-site-btn {background:#edcf91;color:#681a20;border:0;border-radius:3px;font-weight:700}
+.oa-site-btn:hover {background:#f7dfa7}
+.oa-profile {color:#fff2dc}
+.oa-profile-name {color:#fff2dc}
+.oa-profile-role {color:#d9bfa2}
+.oa-avatar {border-radius:50%;background:#edcf91;color:#681a20}
+.oa-nav-scroll {
+  display:flex;align-items:stretch;gap:0;overflow-x:auto;scrollbar-width:thin;
+  padding:0 clamp(14px,3.2vw,48px);background:#fffaf2;border-bottom:1px solid #d9c8b2;
+  box-shadow:0 4px 15px #512b1710;
+}
+.oa-nav-group {
+  flex:none;display:flex;align-items:center;gap:2px;margin:0;padding:9px 13px 8px;
+  border-right:1px solid #eadfce;position:relative;
+}
+.oa-nav-group:last-child {border-right:0}
+.oa-nav-heading {
+  color:#9c6c51;font-size:8px;letter-spacing:.14em;font-weight:700;text-transform:uppercase;
+  padding:0 9px 0 0;white-space:nowrap;
+}
+.oa-nav-item {
+  width:auto;padding:9px 10px;border-radius:3px;color:#6a5b51;gap:6px;
+  font-size:10px;white-space:nowrap;position:relative;
+}
+.oa-nav-item:hover {background:#f5e9d8;color:#681a20}
+.oa-nav-item.active {
+  background:#f1e1ca;color:#681a20;font-weight:700;box-shadow:none;
+}
+.oa-nav-item.active:after {
+  content:"";position:absolute;height:2px;left:10px;right:10px;bottom:2px;background:#9c3031;
+}
+.oa-nav-item svg {width:14px;height:14px;stroke-width:1.8}
+.oa-nav-badge {background:#791f27;color:#fff1d7;border-radius:2px}
+.oa-branch {
+  max-width:1500px;margin:15px auto 0;padding:8px 11px;border:0;border-left:3px solid #a53234;
+  border-radius:0;background:#eadcc8;display:flex;gap:9px;box-shadow:inset 0 1px #fff8;
+}
+.oa-branch-label {color:#987d63;font-size:8px;letter-spacing:.13em;font-weight:700}
+.oa-branch-name {color:#34241c;font:600 12px 'Fraunces',Georgia,serif}
+.oa-branch-hours {margin-left:10px;color:#8c6f59;font-size:10px;align-self:center}
+.oa-branch-dot {background:#607447;box-shadow:0 0 0 3px #d7ddc0}
+.oa-content {max-width:1500px;padding:25px 32px 42px}
+.oa-eyebrow {color:#986843;letter-spacing:.16em;font-size:9px}
+.oa-title {font:600 36px/1 'Fraunces',Georgia,serif;letter-spacing:-.03em;color:#681a20}
+.oa-subtitle {color:#887667;font-size:11px}
+.oa-pagehead {align-items:center;margin-bottom:21px;padding-bottom:16px;border-bottom:1px solid #dfd0be}
+.oa-primary {
+  background:#791f27;border-radius:3px;padding:11px 16px;color:#fff4df;
+  box-shadow:3px 3px 0 #d9b66f;font-size:11px;letter-spacing:.01em;
+}
+.oa-primary:hover {background:#59191f;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #d9b66f}
+.oa-quiet-btn {border-color:#dac7ae;color:#6c5140;background:#fffaf2;border-radius:3px}
+.oa-kpis {
+  grid-template-columns:1.2fr .8fr .9fr .8fr;gap:0;margin-bottom:21px;
+  background:#6c2024;border:1px solid #5b171d;
+}
+.oa-kpi {
+  min-height:88px;border:0;border-right:1px solid #98545a;border-radius:0;
+  background:transparent;padding:15px 18px;
+}
+.oa-kpi:first-child {background:#7e272a}
+.oa-kpi:last-child {border-right:0}
+.oa-kpi-label {color:#e4c7ad;font-size:9px;text-transform:uppercase;letter-spacing:.12em}
+.oa-kpi-value {font:600 27px/1.1 'Fraunces',Georgia,serif;color:#fff1d8;margin-top:8px}
+.oa-kpi-note {color:#e3c77d;font-size:9px;margin-top:4px}
+.oa-kpi-icon {width:31px;height:31px;border-radius:50%;background:#8d4242;color:#f1d79d}
+.oa-toolbar {margin-bottom:10px}
+.oa-search input {border-radius:3px}
+.oa-filter-select,.oa-view-toggle,.oa-icon-btn {border-radius:3px}
+.oa-filter-select {border-color:#ddcdb8;color:#5c4637}
+.oa-view-toggle {border-color:#ddcdb8;background:#fffaf2}
+.oa-view-toggle button.selected {border-radius:2px;background:#ead9c1;color:#681a20}
+.oa-data-card {border-color:#dbc9b3;border-radius:2px;background:#fffaf2}
+.oa-table th {
+  background:#eee0cd;color:#8f684d;font-size:8px;letter-spacing:.13em;
+  padding:12px 13px;border-bottom:1px solid #d7c1a7;
+}
+.oa-table td {padding:13px;border-bottom:1px solid #eee4d6;color:#59493d;font-size:10px}
+.oa-table tbody tr:hover {background:#fbf0df}
+.oa-order-number,.oa-price {color:#791f27}
+.oa-customer {color:#392820}
+.oa-cell-note,.oa-product-code {color:#a08e7b}
+.status-new {background:#f1e5bf;color:#79612a}
+.status-cooking {background:#f7e0c9;color:#9a5427}
+.status-delivery {background:#e2e9d7;color:#586c3c}
+.status-done {background:#eee8df;color:#867b70}
+.oa-pay {color:#647546}
+.oa-pay.pending {color:#a46735}
+.oa-icon-btn:hover {background:#f1e2ce;color:#791f27}
+.oa-pagination {border-color:#e6d7c5;color:#9b8977}
+.oa-page-btns button {border-color:#e1d2bf;border-radius:2px;color:#725e4c}
+.oa-page-btns button.current {background:#791f27;border-color:#791f27}
+.oa-kanban-col {background:#eee4d5;border-color:#ddcbb6;border-radius:3px}
+.oa-kanban-head {color:#5e4635}
+.oa-order-card {border-color:#dfceb8;border-radius:3px}
+.oa-next-btn {border-radius:2px;background:#f1e2cc;color:#791f27}
+.oa-category {border-radius:2px;background:#f0e3d1;color:#7e5a3e}
+.oa-switch.on {background:#791f27}
+.oa-settings-nav {background:#eee3d5;border-color:#dfcdb8;border-radius:3px}
+.oa-settings-nav button {color:#795e48;border-radius:2px}
+.oa-settings-nav button.selected {color:#791f27;box-shadow:inset 3px 0 #791f27}
+.oa-settings-card {border-color:#ddcbb5;border-radius:3px;background:#fffaf2}
+.oa-settings-card-head {border-color:#eadfce}
+.oa-settings-card-head h2 {font:600 21px 'Fraunces',Georgia,serif;color:#681a20}
+.oa-settings-card-head p,.oa-setting-help {color:#927e6b}
+.oa-setting-row {border-color:#eee4d8}
+.oa-setting-label {color:#49362b}
+.oa-input,.oa-select,.oa-field input,.oa-field select {
+  border-color:#ddcbb5;border-radius:3px;background:#fffdf8;color:#48372b;
+}
+.oa-input:focus {border-color:#a13b39}
+.oa-smtp {background:#e8ecd9;color:#5d7043;border-radius:2px}
+.oa-savebar {background:#f4ebdf;border-color:#e4d5c1}
+.oa-modal {border-radius:3px;background:#fffaf2}
+.oa-modal-head h2 {font:600 22px 'Fraunces',Georgia,serif;color:#681a20}
+.oa-modal-foot {background:#f4ebdf}
+.oa-toast {background:#681a20;border-radius:3px}
+.oa-placeholder {border-color:#dfcdb8;border-radius:3px;background:#fffaf2}
+.oa-placeholder h2 {font:600 27px 'Fraunces',Georgia,serif;color:#681a20}
+.oa-placeholder-icon {border-radius:50%;background:#f0dfc9;color:#791f27}
+@media (max-width:1050px) {
+  .oa-nav-scroll {padding:0 12px}
+  .oa-nav-group {padding-left:8px;padding-right:8px}
+  .oa-nav-heading {display:none}
+  .oa-branch {margin-left:22px;margin-right:22px}
+}
+@media (max-width:820px) {
+  .oa-shell {display:block}
+  .oa-sidebar {display:none}
+  .oa-topbar {height:auto;min-height:77px;padding:13px 16px;gap:14px}
+  .oa-brand-seal {display:none}
+  .oa-nav-scroll {gap:0}
+  .oa-nav-group {padding:7px 4px}
+  .oa-nav-group:not(:first-child) {border-right:0}
+  .oa-branch {margin:12px 16px 0}
+  .oa-content {padding:20px 16px 30px}
+  .oa-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oa-kpi:nth-child(2) {border-right:0}
+  .oa-kpi:nth-child(-n+2) {border-bottom:1px solid #98545a}
+  .oa-settings-layout {grid-template-columns:1fr}
+}
+@media (max-width:620px) {
+  .oa-topbar {align-items:flex-start;flex-direction:column}
+  .oa-top-right {width:100%;justify-content:space-between}
+  .oa-search input {width:min(175px,38vw)}
+  .oa-nav-scroll {overflow-x:auto}
+  .oa-nav-group {flex:0 0 auto}
+  .oa-nav-item {padding:8px 7px;font-size:9px}
+  .oa-branch-hours {display:none}
+  .oa-pagehead {align-items:flex-start}
+  .oa-title {font-size:30px}
+  .oa-kpi {padding:12px}
+  .oa-kpi-value {font-size:23px}
 }

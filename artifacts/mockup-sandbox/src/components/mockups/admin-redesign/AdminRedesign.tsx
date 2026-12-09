@@ -203,14 +203,13 @@ export function AdminRedesign() {
 
   return <div className="ordis-admin">
     <div className="oa-shell">
-      <aside className="oa-sidebar">
-        <div className="oa-brand"><div className="oa-brand-mark"><Utensils size={17}/></div><div><div className="oa-brand-name">ordis</div><div className="oa-brand-caption">панель управления</div></div></div>
-        <div className="oa-branch"><span className="oa-branch-dot"/><div><div className="oa-branch-label">Текущий филиал</div><div className="oa-branch-name">Центр · Тель-Авив</div></div><ChevronDown size={13} style={{marginLeft:"auto",color:"#829087"}}/></div>
-        <nav className="oa-nav-scroll">{navGroups.map(group=><div className="oa-nav-group" key={group.title}><div className="oa-nav-heading">{group.title}</div>{group.items.map(([label,Icon])=><button key={label} className={`oa-nav-item ${activeView===label?"active":""}`} onClick={()=>{setActiveView(label);setQuery("");setProductQuery("")}}><Icon/><span>{label}</span>{label==="Заказы"&&<span className="oa-nav-badge">8</span>}</button>)}</div>)}</nav>
-        <div className="oa-sidebar-foot"><span>Версия 2.8.4</span><button className="oa-icon-btn" aria-label="Выйти" onClick={()=>notify("Сеанс администратора завершён")}><LogOut size={14}/></button></div>
-      </aside>
       <main className="oa-main">
-        <header className="oa-topbar"><div className="oa-top-left"><span>Организация</span><ChevronRight size={12}/><b>Ordis — Деликатесы</b><ChevronRight size={12}/><b>{pageTitle}</b></div>
+        <header className="oa-topbar">
+          <div className="oa-brand">
+            <div className="oa-brand-mark"><Utensils size={19}/></div>
+            <div><div className="oa-brand-name">Деловая колбаса</div><div className="oa-brand-caption">ПАНЕЛЬ УПРАВЛЕНИЯ · ORDIS</div></div>
+            <span className="oa-brand-seal">МАГАЗИН<br/>С 2018</span>
+          </div>
           <div className="oa-top-right">
             <div className="oa-search"><Search size={14}/><input placeholder="Поиск в панели" onKeyDown={e=>{if(e.key==="Enter")notify("Поиск по панели выполнен")}}/></div>
             <div className="oa-lang" aria-label="Язык интерфейса">{["RU","EN","HE","AR"].map(lang=><button key={lang} className={language===lang?"chosen":""} onClick={()=>{setLanguage(lang);if(lang!=="RU")notify("Язык интерфейса переключён на "+lang)}}>{lang}</button>)}</div>
@@ -218,6 +217,8 @@ export function AdminRedesign() {
             <button className="oa-profile" onClick={()=>notify("Профиль администратора")}><span className="oa-avatar">АК</span><span><span className="oa-profile-name">Анна Климова</span><span className="oa-profile-role">Администратор</span></span><ChevronDown size={12} style={{color:"#89958c"}}/></button>
           </div>
         </header>
+        <nav className="oa-nav-scroll">{navGroups.map(group=><div className="oa-nav-group" key={group.title}><div className="oa-nav-heading">{group.title}</div>{group.items.map(([label,Icon])=><button key={label} className={`oa-nav-item ${activeView===label?"active":""}`} onClick={()=>{setActiveView(label);setQuery("");setProductQuery("")}}><Icon/><span>{label}</span>{label==="Заказы"&&<span className="oa-nav-badge">8</span>}</button>)}</div>)}</nav>
+        <div className="oa-branch"><span className="oa-branch-dot"/><div><div className="oa-branch-label">СЕЙЧАС РАБОТАЕТ</div><div className="oa-branch-name">Центр · Тель-Авив</div></div><span className="oa-branch-hours">Приём заказов открыт · до 22:00</span><ChevronDown size={13} style={{marginLeft:"auto",color:"#829087"}}/></div>
         <div className="oa-content">
           {activeView==="Заказы"?renderOrders():activeView==="Товары"?renderProducts():activeView==="Настройки магазина"?renderSettings():renderPlaceholder()}
         </div>
