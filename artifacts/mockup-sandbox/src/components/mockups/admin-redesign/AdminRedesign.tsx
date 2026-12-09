@@ -1,5 +1,4 @@
 import "./_group.css";
-import "./AdminRedesign.css";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity, ArrowDown, ArrowLeft, ArrowUpRight, Bell, CalendarDays, Check, CheckCircle2,
@@ -7,7 +6,7 @@ import {
   LayoutGrid, List, MapPin, MoreHorizontal, Package, Plus, Search,
   ShoppingBag, ShoppingCart, SlidersHorizontal, Store, Tag, Truck, Users, Utensils,
   X, BarChart3, Languages, ShieldCheck, Palette, Mail, ScanBarcode, LogOut, Pencil,
-  ExternalLink, Eye, Star, ArrowUpDown
+  ExternalLink
 } from "lucide-react";
 
 type ViewName = "Заказы" | "Товары" | "Настройки магазина" | string;
@@ -23,13 +22,15 @@ const initialOrders: Order[] = [
   { id:1043,name:"Николай Гринберг",phone:"+972 54-770-05-26",items:"Колбаса говяжья, сырный сет",slot:"11:15–11:45",status:"Доставлен",paid:true,total:321,address:"Тель-Авив, ул. Флорентин, 23" },
   { id:1042,name:"София Бен-Ами",phone:"+972 50-115-62-87",items:"Оливки, хлеб на закваске",slot:"11:00–11:30",status:"В доставке",paid:true,total:118,address:"Рамат-Авив, ул. Эйнштейна, 9" },
 ];
-type Product = { name:string; code:string; category:string; price:number; stock:number; available:boolean; image:string; sort:number };
+type Product = { name:string; code:string; category:string; price:number; stock:number; available:boolean };
 const initialProducts: Product[] = [
-  { name:"Баклажаны по-азиатски",code:"ORD-0421",category:"Салаты",price:6.9,stock:14,available:true,image:"/__mockup/images/admin-products-eggplant.jpg",sort:0 },
-  { name:"Бефстроганов из говядины",code:"ORD-0318",category:"Горячие блюда",price:12.9,stock:9,available:true,image:"/__mockup/images/admin-products-beef.jpg",sort:0 },
-  { name:"Блинчики с мясом",code:"ORD-0106",category:"Выпечка",price:8.5,stock:21,available:true,image:"/__mockup/images/admin-products-pancakes-meat.jpg",sort:0 },
-  { name:"Блинчики с творогом",code:"ORD-0227",category:"Выпечка",price:7.9,stock:6,available:true,image:"/__mockup/images/admin-products-pancakes-cheese.jpg",sort:0 },
-  { name:"Домашние блинчики",code:"ORD-0512",category:"Десерты",price:7.9,stock:4,available:false,image:"/__mockup/images/admin-products-pancakes-classic.jpg",sort:0 },
+  { name:"Салат «Абжерка»",code:"ORD-0421",category:"Готовые блюда",price:38,stock:14,available:true },
+  { name:"Колбаса крафтовая говяжья",code:"ORD-0318",category:"Мясная гастрономия",price:86,stock:9,available:true },
+  { name:"Хлеб на закваске",code:"ORD-0106",category:"Выпечка",price:24,stock:21,available:true },
+  { name:"Оливки маринованные",code:"ORD-0227",category:"Закуски",price:32,stock:6,available:true },
+  { name:"Сырный сет",code:"ORD-0512",category:"Сыры",price:124,stock:4,available:false },
+  { name:"Паштет из куриной печени",code:"ORD-0405",category:"Готовые блюда",price:42,stock:11,available:true },
+  { name:"Томаты вяленые",code:"ORD-0234",category:"Закуски",price:29,stock:17,available:true },
 ];
 
 const navGroups = [
@@ -42,7 +43,7 @@ const statusClasses: Record<OrderStatus,string> = { Новый:"status-new",Го
 const statusNext: Record<OrderStatus,OrderStatus> = { Новый:"Готовится",Готовится:"В доставке","В доставке":"Доставлен",Доставлен:"Доставлен" };
 
 export function AdminRedesign() {
-  const [activeView,setActiveView] = useState<ViewName>("Товары");
+  const [activeView,setActiveView] = useState<ViewName>("Заказы");
   const [orders,setOrders] = useState<Order[]>(initialOrders);
   const [products,setProducts] = useState(initialProducts);
   const [viewMode,setViewMode] = useState<"Таблица"|"Канбан">("Таблица");
@@ -61,8 +62,6 @@ export function AdminRedesign() {
   const [onlinePayments,setOnlinePayments] = useState(true);
   const [emailNotifications,setEmailNotifications] = useState(true);
   const [saved,setSaved] = useState(true);
-  const [selectedProducts,setSelectedProducts] = useState<string[]>([]);
-  const [favoriteProducts,setFavoriteProducts] = useState<string[]>([]);
 
   const notify = (message:string) => { setToast(message); window.setTimeout(()=>setToast(""),2400); };
   const filteredOrders = useMemo(()=>orders.filter(o=>(statusFilter==="Все статусы"||o.status===statusFilter)&&(`${o.id} ${o.name} ${o.phone} ${o.items}`.toLowerCase().includes(query.toLowerCase()))),[orders,statusFilter,query]);
@@ -70,9 +69,6 @@ export function AdminRedesign() {
   const categories = [...new Set(products.map(p=>p.category))];
   const updateStatus = (id:number) => setOrders(prev=>prev.map(o=>o.id===id?{...o,status:statusNext[o.status]}:o));
   const toggleAvailability = (code:string) => setProducts(prev=>prev.map(p=>p.code===code?{...p,available:!p.available}:p));
-  const toggleSelectedProduct = (code:string) => setSelectedProducts(prev=>prev.includes(code)?prev.filter(value=>value!==code):[...prev,code]);
-  const toggleFavoriteProduct = (code:string) => setFavoriteProducts(prev=>prev.includes(code)?prev.filter(value=>value!==code):[...prev,code]);
-  const toggleAllProducts = () => setSelectedProducts(prev=>prev.length===filteredProducts.length?[]:filteredProducts.map(product=>product.code));
   const openCreate = (kind:"order"|"product") => setModal(kind);
   const closeModal = () => setModal(null);
   const submitModal = (event:FormEvent<HTMLFormElement>) => {
@@ -84,7 +80,7 @@ export function AdminRedesign() {
       notify(`Заказ №${id} создан`);
     } else if(modal==="product") {
       const name=String(data.get("name"));
-      setProducts(prev=>[{name,code:`ORD-${String(600+prev.length).padStart(4,"0")}`,category:String(data.get("category")),price:Number(data.get("price"))||0,stock:Number(data.get("stock"))||0,available:true,image:"/__mockup/images/admin-products-eggplant.jpg",sort:0},...prev]);
+      setProducts(prev=>[{name,code:`ORD-${String(600+prev.length).padStart(4,"0")}`,category:String(data.get("category")),price:Number(data.get("price"))||0,stock:Number(data.get("stock"))||0,available:true},...prev]);
       notify("Товар добавлен в каталог");
     }
     closeModal();
@@ -146,39 +142,16 @@ export function AdminRedesign() {
     </div>}
   </div>;
 
-  const renderProducts = () => <div key="products" className="oa-page-transition oa-products-page">
-    <div className="oa-admin-heading"><h1 className="oa-title oa-display">Панель администратора</h1><p>Управление вашим интернет-магазином</p></div>
-    <section className="oa-products-panel">
-      <div className="oa-products-panel-head">
-        <div className="oa-products-title-wrap">
-          <span className="oa-products-heading-icon"><Package size={20}/></span>
-          <div><h2>Товары</h2><p>Управление каталогом товаров</p></div>
-        </div>
-        <button className="oa-primary" onClick={()=>openCreate("product")}><Plus size={15}/>Добавить товар</button>
-      </div>
-      {selectedProducts.length>0&&<div className="oa-bulk-bar"><span>Выбрано: {selectedProducts.length}</span><button onClick={()=>notify("Выбранные товары отмечены как доступные")}>Сделать доступными</button><button onClick={()=>setSelectedProducts([])}>Снять выделение</button></div>}
-      <div className="oa-product-toolbar">
-        <div className="oa-search oa-product-search"><Search size={15}/><input value={productQuery} onChange={e=>setProductQuery(e.target.value)} placeholder="Поиск товаров..."/></div>
-        <select className="oa-filter-select" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} aria-label="Фильтр по категории"><option>Все категории</option>{categories.map(category=><option key={category}>{category}</option>)}</select>
-        <select className="oa-filter-select" value={availabilityFilter} onChange={e=>setAvailabilityFilter(e.target.value)} aria-label="Фильтр по доступности"><option>Все товары</option><option>В наличии</option><option>Скрытые</option></select>
-      </div>
-      <div className="oa-data-card oa-products-table-card"><table className="oa-table oa-products-table"><thead><tr>
-        <th className="oa-check-cell"><input type="checkbox" aria-label="Выбрать все товары" checked={filteredProducts.length>0&&selectedProducts.length===filteredProducts.length} onChange={toggleAllProducts}/></th>
-        <th className="oa-product-main-col"><button className="oa-sort-label" onClick={()=>notify("Сортировка по названию товара")}><span>Название товара</span><ArrowUpDown size={12}/></button></th>
-        <th>Категория</th><th>Цена</th><th>Сорт.</th><th>Статус</th><th className="oa-actions-heading">Действия</th>
-      </tr></thead><tbody>{filteredProducts.map(product=><tr key={product.code} className={selectedProducts.includes(product.code)?"selected":""}>
-        <td className="oa-check-cell"><input type="checkbox" aria-label={`Выбрать ${product.name}`} checked={selectedProducts.includes(product.code)} onChange={()=>toggleSelectedProduct(product.code)}/></td>
-        <td className="oa-product-main-col"><div className="oa-product-cell"><img className="oa-product-thumb" src={product.image} alt=""/><div><div className="oa-product-name">{product.name}</div><div className="oa-product-code">{product.code}</div></div></div></td>
-        <td><span className="oa-category">{product.category}</span></td>
-        <td><div className="oa-product-price">₪{product.price.toFixed(2)}</div><div className="oa-product-unit">за 100 г</div></td>
-        <td className="oa-sort-order">{product.sort}</td>
-        <td><button className={`oa-visibility-btn ${product.available?"visible":""}`} aria-label={product.available?"Товар в продаже":"Товар скрыт"} onClick={()=>toggleAvailability(product.code)}><Eye size={16}/></button></td>
-        <td><div className="oa-product-actions"><button className="oa-icon-btn" aria-label="Редактировать товар" title="Редактировать" onClick={()=>notify(`Редактирование: ${product.name}`)}><Pencil size={14}/></button><button className={`oa-icon-btn oa-favorite-btn ${favoriteProducts.includes(product.code)?"favorite":""}`} aria-label="В избранное" title="Закрепить" onClick={()=>toggleFavoriteProduct(product.code)}><Star size={15} fill={favoriteProducts.includes(product.code)?"currentColor":"none"}/></button><button className="oa-icon-btn" aria-label="Дополнительные действия" title="Действия" onClick={()=>notify(`Действия для «${product.name}»`)}><MoreHorizontal size={16}/></button></div></td>
-      </tr>)}</tbody></table>
-        {filteredProducts.length===0&&<div className="oa-products-empty"><Search size={20}/><strong>Товары не найдены</strong><span>Измените запрос или выберите другую категорию.</span></div>}
-        <div className="oa-pagination"><span>Показано {filteredProducts.length} из {products.length} товаров</span><div className="oa-page-btns"><button aria-label="Предыдущая страница"><ChevronLeft size={13}/></button><button className="current">1</button><button>2</button><button>3</button><button aria-label="Следующая страница"><ChevronRight size={13}/></button></div></div>
-      </div>
-    </section>
+  const renderProducts = () => <div key="products" className="oa-page-transition">
+    <div className="oa-pagehead"><div><div className="oa-eyebrow">Каталог · 7 позиций</div><h1 className="oa-title oa-display">Товары</h1><div className="oa-subtitle">Управляйте ассортиментом и наличием в магазине</div></div><button className="oa-primary" onClick={()=>openCreate("product")}><Plus size={15}/>Добавить товар</button></div>
+    <div className="oa-toolbar"><div className="oa-tool-left">
+      <div className="oa-search"><Search size={14}/><input value={productQuery} onChange={e=>setProductQuery(e.target.value)} placeholder="Поиск по названию или коду"/></div>
+      <select className="oa-filter-select" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option>Все категории</option>{categories.map(category=><option key={category}>{category}</option>)}</select>
+      <select className="oa-filter-select" value={availabilityFilter} onChange={e=>setAvailabilityFilter(e.target.value)}><option>Любая доступность</option><option>В наличии</option><option>Скрытые</option></select>
+    </div><div className="oa-tool-right"><span style={{color:"#8b968e",fontSize:10}}>{filteredProducts.length} товаров</span><button className="oa-icon-btn" title="Фильтры" onClick={()=>notify("Настройки отображения сохранены")}><SlidersHorizontal size={15}/></button></div></div>
+    <div className="oa-data-card"><table className="oa-table"><thead><tr><th>Товар</th><th>Категория</th><th>Цена</th><th>Остаток</th><th>Доступность</th><th>Обновлено</th><th></th></tr></thead>
+      <tbody>{filteredProducts.map(product=><tr key={product.code}><td><div className="oa-product-name">{product.name}</div><div className="oa-product-code">{product.code}</div></td><td><span className="oa-category">{product.category}</span></td><td className="oa-price">₪ {product.price}</td><td><span className={product.stock<6?"pending":""} style={{color:product.stock<6?"#b18340":"#65756a"}}>{product.stock} шт.</span></td><td><button className={`oa-switch ${product.available?"on":""}`} aria-label={product.available?"Скрыть товар":"Показать товар"} onClick={()=>toggleAvailability(product.code)}><span/></button><span style={{marginLeft:8,color:product.available?"#69866c":"#9aa39b",fontSize:10}}>{product.available?"В продаже":"Скрыт"}</span></td><td style={{color:"#98a198"}}>Сегодня, 09:24</td><td><button className="oa-icon-btn" title="Редактировать товар" onClick={()=>notify(`Редактирование: ${product.name}`)}><Pencil size={13}/></button></td></tr>)}</tbody>
+    </table><div className="oa-pagination"><span>Показано {filteredProducts.length} из {products.length} товаров</span><div className="oa-page-btns"><button><ChevronLeft size={13}/></button><button className="current">1</button><button><ChevronRight size={13}/></button></div></div></div>
   </div>;
 
   const renderSettings = () => {
@@ -230,13 +203,14 @@ export function AdminRedesign() {
 
   return <div className="ordis-admin">
     <div className="oa-shell">
+      <aside className="oa-sidebar">
+        <div className="oa-brand"><div className="oa-brand-mark"><Utensils size={17}/></div><div><div className="oa-brand-name">ordis</div><div className="oa-brand-caption">панель управления</div></div></div>
+        <div className="oa-branch"><span className="oa-branch-dot"/><div><div className="oa-branch-label">Текущий филиал</div><div className="oa-branch-name">Центр · Тель-Авив</div></div><ChevronDown size={13} style={{marginLeft:"auto",color:"#829087"}}/></div>
+        <nav className="oa-nav-scroll">{navGroups.map(group=><div className="oa-nav-group" key={group.title}><div className="oa-nav-heading">{group.title}</div>{group.items.map(([label,Icon])=><button key={label} className={`oa-nav-item ${activeView===label?"active":""}`} onClick={()=>{setActiveView(label);setQuery("");setProductQuery("")}}><Icon/><span>{label}</span>{label==="Заказы"&&<span className="oa-nav-badge">8</span>}</button>)}</div>)}</nav>
+        <div className="oa-sidebar-foot"><span>Версия 2.8.4</span><button className="oa-icon-btn" aria-label="Выйти" onClick={()=>notify("Сеанс администратора завершён")}><LogOut size={14}/></button></div>
+      </aside>
       <main className="oa-main">
-        <header className="oa-topbar">
-          <div className="oa-brand">
-            <div className="oa-brand-mark"><Utensils size={19}/></div>
-            <div><div className="oa-brand-name">Деловая колбаса</div><div className="oa-brand-caption">ПАНЕЛЬ УПРАВЛЕНИЯ · ORDIS</div></div>
-            <span className="oa-brand-seal">МАГАЗИН<br/>С 2018</span>
-          </div>
+        <header className="oa-topbar"><div className="oa-top-left"><span>Организация</span><ChevronRight size={12}/><b>Ordis — Деликатесы</b><ChevronRight size={12}/><b>{pageTitle}</b></div>
           <div className="oa-top-right">
             <div className="oa-search"><Search size={14}/><input placeholder="Поиск в панели" onKeyDown={e=>{if(e.key==="Enter")notify("Поиск по панели выполнен")}}/></div>
             <div className="oa-lang" aria-label="Язык интерфейса">{["RU","EN","HE","AR"].map(lang=><button key={lang} className={language===lang?"chosen":""} onClick={()=>{setLanguage(lang);if(lang!=="RU")notify("Язык интерфейса переключён на "+lang)}}>{lang}</button>)}</div>
@@ -244,8 +218,6 @@ export function AdminRedesign() {
             <button className="oa-profile" onClick={()=>notify("Профиль администратора")}><span className="oa-avatar">АК</span><span><span className="oa-profile-name">Анна Климова</span><span className="oa-profile-role">Администратор</span></span><ChevronDown size={12} style={{color:"#89958c"}}/></button>
           </div>
         </header>
-        <nav className="oa-nav-scroll">{navGroups.map(group=><div className="oa-nav-group" key={group.title}><div className="oa-nav-heading">{group.title}</div>{group.items.map(([label,Icon])=><button key={label} className={`oa-nav-item ${activeView===label?"active":""}`} onClick={()=>{setActiveView(label);setQuery("");setProductQuery("")}}><Icon/><span>{label}</span>{label==="Заказы"&&<span className="oa-nav-badge">8</span>}</button>)}</div>)}</nav>
-        <div className="oa-branch"><span className="oa-branch-dot"/><div><div className="oa-branch-label">СЕЙЧАС РАБОТАЕТ</div><div className="oa-branch-name">Центр · Тель-Авив</div></div><span className="oa-branch-hours">Приём заказов открыт · до 22:00</span><ChevronDown size={13} style={{marginLeft:"auto",color:"#829087"}}/></div>
         <div className="oa-content">
           {activeView==="Заказы"?renderOrders():activeView==="Товары"?renderProducts():activeView==="Настройки магазина"?renderSettings():renderPlaceholder()}
         </div>
