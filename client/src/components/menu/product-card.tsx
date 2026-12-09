@@ -13,6 +13,7 @@ import type { ProductWithCategories } from "@shared/schema";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useShopTranslation, useLanguage } from "@/hooks/use-language";
 import { getLocalizedField, type SupportedLanguage } from "@shared/localization";
+import { getThumbnailUrl, handleThumbnailError } from "@/lib/image-urls";
 import { useQuery } from "@tanstack/react-query";
 import { UTMLink } from "@/components/UTMLink";
 
@@ -212,18 +213,19 @@ export default function ProductCard({ product, onCategoryClick }: ProductCardPro
     return product.isAvailable && product.availabilityStatus !== 'completely_unavailable';
   };
 
-  const productImageUrl = product.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop';
+  const fallbackProductImage = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop';
+  const productImageUrl = product.imageUrl || fallbackProductImage;
+  const productThumbnailUrl = getThumbnailUrl(product.imageUrl) || productImageUrl;
 
-  // The image element (reused in card and modal)
+  // Card image uses the lighter 200px thumbnail with automatic fallback to the 800px image
   const productImg = (
     <img
-      src={productImageUrl}
+      src={productThumbnailUrl}
       alt={localizedName}
+      loading="lazy"
+      decoding="async"
       className={imageClass}
-      onError={(e) => {
-        const target = e.target as HTMLImageElement;
-        target.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop';
-      }}
+      onError={(e) => handleThumbnailError(e, productImageUrl, fallbackProductImage)}
     />
   );
 

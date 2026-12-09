@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatCurrency, formatQuantity, formatWeight, type ProductUnit } from "@/lib/currency";
 import { useShopTranslation, useCommonTranslation, useLanguage } from "@/hooks/use-language";
 import { getLocalizedField, type SupportedLanguage } from "@shared/localization";
+import { getThumbnailUrl, handleThumbnailError } from "@/lib/image-urls";
 import { getMultilingualValue } from "@/components/ui/multilingual-store-settings";
 import { X, Plus, Minus, Trash2, CreditCard, Clock, MapPin, Phone, User } from "lucide-react";
 
@@ -293,13 +294,18 @@ export default function CartOverlay() {
                 {items.map((item) => (
                   <div key={item.product.id} className="flex items-center space-x-4 pb-4 border-b border-gray-100">
                     <img
-                      src={item.product.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=80&h=80&fit=crop'}
+                      src={getThumbnailUrl(item.product.imageUrl) || item.product.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=80&h=80&fit=crop'}
                       alt={getLocalizedField(item.product, 'name', currentLanguage as SupportedLanguage, 'ru')}
+                      loading="lazy"
+                      decoding="async"
                       className="w-16 h-16 rounded-lg object-cover"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=80&h=80&fit=crop';
-                      }}
+                      onError={(e) =>
+                        handleThumbnailError(
+                          e,
+                          item.product.imageUrl,
+                          'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=80&h=80&fit=crop'
+                        )
+                      }
                     />
                     
                     <div className="flex-1 min-w-0">

@@ -29,6 +29,7 @@ import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { getMultilingualValue, createMultilingualUpdate } from "@/components/ui/multilingual-store-settings";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { requestTestEmail, TestEmailError } from "@/lib/test-email";
+import { getThumbnailUrl, handleThumbnailError } from "@/lib/image-urls";
 import Header from "@/components/layout/header";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5265,7 +5266,7 @@ export default function AdminDashboard() {
     });
 
   return (
-    <div className={`min-h-screen bg-gray-50 pt-16`} dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className={`min-h-screen bg-[#f8f9fb] pt-16`} dir={isRTL ? 'rtl' : 'ltr'}>
       <Header />
 
       {/* Branch limit exceeded — WORKER blocking overlay */}
@@ -5411,28 +5412,87 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
-        <div className="mb-4 sm:mb-8">
-          <div className={`flex flex-col sm:flex-row sm:items-center ${isRTL ? 'sm:flex-row-reverse' : ''} justify-between gap-4`}>
-            <div className={`${isRTL ? 'text-right ml-auto' : 'text-left mr-auto'} w-full sm:w-auto`}>
-              <h1 className={`text-2xl sm:text-3xl font-bold text-gray-900 mb-2 ${isRTL ? 'text-right' : 'text-left'}`}>{adminT('dashboard.title')}</h1>
-              <p className={`text-gray-600 text-sm sm:text-base ${isRTL ? 'text-right' : 'text-left'}`}>{adminT('dashboard.description')}</p>
+      <div className="flex min-h-[calc(100vh-4rem)] w-full">
+        {/* Desktop Sidebar Navigation */}
+        <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col bg-white border-e border-gray-200/80 py-5 px-3 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+          <nav className="flex flex-col gap-1" aria-label={adminT('dashboard.title')}>
+            {[
+              { id: 'products', visible: hasPermission('canManageProducts'), icon: Package, label: adminT('tabs.products') },
+              { id: 'categories', visible: hasPermission('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
+              {
+                id: 'orders',
+                visible: hasPermission('canManageOrders'),
+                icon: ShoppingCart,
+                label: adminT('tabs.orders'),
+                badge: ordersStatusFilter === 'active' && ordersTotal > 0 ? ordersTotal : undefined,
+              },
+              { id: 'users', visible: hasPermission('canViewUsers'), icon: Users, label: adminT('tabs.users') },
+              { id: 'store-settings', visible: hasPermission('canViewSettings'), icon: Settings, label: adminT('tabs.settings') },
+              { id: 'closed-dates', visible: hasPermission('canViewSettings'), icon: CalendarIcon, label: adminT('tabs.closedDates') },
+              { id: 'notifications', visible: isAdmin, icon: Bell, label: 'Push' },
+              { id: 'settings', visible: hasPermission('canManageSettings'), icon: UserCheck, label: adminT('tabs.permissions') },
+              { id: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), icon: Palette, label: adminT('tabs.themes') },
+              {
+                id: 'coupons',
+                visible: isAdmin,
+                icon: Tag,
+                label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons',
+              },
+              { id: 'branches', visible: isAdmin && branchesEnabled, icon: Building2, label: adminT('tabs.branches') },
+              { id: 'translations', visible: hasPermission('canManageTranslations'), icon: Globe, label: adminT('tabs.translations') },
+            ]
+              .filter((item) => item.visible)
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
+                      isActive
+                        ? 'bg-primary/10 text-primary font-semibold'
+                        : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
+                    }`}
+                  >
+                    <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
+                    <span className="truncate flex-1 text-start">{item.label}</span>
+                    {item.badge !== undefined && (
+                      <span
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                          isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+          </nav>
+        </aside>
+
+        {/* Main Workspace */}
+        <div className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-7 max-w-[1400px]">
+          <div className="mb-5 sm:mb-6">
+            <div className={`flex flex-col sm:flex-row sm:items-center ${isRTL ? 'sm:flex-row-reverse' : ''} justify-between gap-3`}>
+              <div className={`${isRTL ? 'text-right ml-auto' : 'text-left mr-auto'} w-full sm:w-auto`}>
+                <h1 className={`text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900 ${isRTL ? 'text-right' : 'text-left'}`}>{adminT('dashboard.title')}</h1>
+                <p className={`text-gray-500 text-sm mt-1 ${isRTL ? 'text-right' : 'text-left'}`}>{adminT('dashboard.description')}</p>
+              </div>
             </div>
-            
-
           </div>
-        </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-8">
-          <div>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
             {/* Mobile Dropdown Menu */}
-            <div className="block sm:hidden mb-4">
+            <div className="block md:hidden mb-4">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full bg-white border-gray-200 h-12 justify-between hover:bg-gray-50">
+                  <Button variant="outline" className="w-full bg-white border-gray-200 rounded-xl h-11 justify-between hover:bg-gray-50">
                     <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                       <Menu className="w-5 h-5 text-gray-600" />
-                      <span className="text-lg font-medium">
+                      <span className="text-base font-medium">
                         {currentLanguage === 'ru' && 'Разделы меню'}
                         {currentLanguage === 'en' && 'Menu Sections'}
                         {currentLanguage === 'he' && 'חלקי התפריט'}
@@ -5465,7 +5525,7 @@ export default function AdminDashboard() {
                           setActiveTab("products");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'products' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'products' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5480,7 +5540,7 @@ export default function AdminDashboard() {
                           setActiveTab("categories");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'categories' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'categories' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5495,7 +5555,7 @@ export default function AdminDashboard() {
                           setActiveTab("orders");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'orders' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'orders' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5510,7 +5570,7 @@ export default function AdminDashboard() {
                           setActiveTab("users");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'users' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'users' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5525,7 +5585,7 @@ export default function AdminDashboard() {
                           setActiveTab("store-settings");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'store-settings' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'store-settings' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5540,7 +5600,7 @@ export default function AdminDashboard() {
                           setActiveTab("closed-dates");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'closed-dates' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'closed-dates' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5555,7 +5615,7 @@ export default function AdminDashboard() {
                           setActiveTab("branches");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'branches' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'branches' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5570,7 +5630,7 @@ export default function AdminDashboard() {
                           setActiveTab("coupons");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'coupons' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'coupons' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5587,7 +5647,7 @@ export default function AdminDashboard() {
                           setActiveTab("translations");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'translations' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'translations' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5602,7 +5662,7 @@ export default function AdminDashboard() {
                           setActiveTab("notifications");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'notifications' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'notifications' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5611,7 +5671,7 @@ export default function AdminDashboard() {
                             {currentLanguage === 'ru' && 'Push Уведомления'}
                             {currentLanguage === 'en' && 'Push Notifications'}
                             {currentLanguage === 'he' && 'התראות Push'}
-                            {currentLanguage === 'ar' && 'إشعарات Push'}
+                            {currentLanguage === 'ar' && 'إشعارات Push'}
                           </span>
                         </div>
                       </div>
@@ -5622,7 +5682,7 @@ export default function AdminDashboard() {
                           setActiveTab("settings");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'settings' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'settings' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5637,7 +5697,7 @@ export default function AdminDashboard() {
                           setActiveTab("themes");
                           document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                         }} 
-                        className={`p-3 rounded-lg cursor-pointer transition-all duration-200 min-h-[80px] flex items-center justify-center w-full ${activeTab === 'themes' ? 'bg-primary text-primary-foreground shadow-md' : 'bg-white hover:bg-primary hover:text-primary-foreground hover:shadow-md border border-gray-200'}`}
+                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'themes' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
                         style={{minWidth: '0', overflow: 'hidden'}}
                       >
                         <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
@@ -5646,186 +5706,23 @@ export default function AdminDashboard() {
                         </div>
                       </div>
                     )}
-
                   </div>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            
-            {/* Desktop Tabs - hidden on mobile screens */}
-            <div className="hidden sm:block">
-              <TabsList className={`admin-tabs-list ${isRTL ? 'rtl-tabs-reverse' : ''} flex w-full overflow-x-auto gap-1`}>
-              {isRTL ? (
-                // RTL order: reverse the tab order
-                <>
-                  {(hasPermission("canManageSettings") || hasPermission("canManageThemes")) && (
-                    <TabsTrigger value="themes" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.themes')}>
-                      <Palette className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.themes')}</span>
-                    </TabsTrigger>
-                  )}
-
-                  {hasPermission("canManageSettings") && (
-                    <TabsTrigger value="settings" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.permissions')}>
-                      <UserCheck className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.permissions')}</span>
-                    </TabsTrigger>
-                  )}
-                  {isAdmin && branchesEnabled && (
-                    <TabsTrigger value="branches" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.branches')}>
-                      <Building2 className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.branches')}</span>
-                    </TabsTrigger>
-                  )}
-                  {isAdmin && (
-                    <TabsTrigger value="coupons" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={currentLanguage === 'ru' ? 'Купоны и лояльность' : currentLanguage === 'he' ? 'קופונים ונאמנות' : currentLanguage === 'ar' ? 'كوبونات والولاء' : 'Coupons & Loyalty'}>
-                      <Tag className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons'}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageTranslations") && (
-                    <TabsTrigger value="translations" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.translations')}>
-                      <Globe className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.translations')}</span>
-                    </TabsTrigger>
-                  )}
-                  {isAdmin && (
-                    <TabsTrigger value="notifications" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title="Push Уведомления">
-                      <Bell className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">Push</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canViewSettings") && (
-                    <TabsTrigger value="store-settings" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.settings')}>
-                      <Settings className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.settings')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canViewSettings") && (
-                    <TabsTrigger value="closed-dates" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.closedDates')}>
-                      <CalendarIcon className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.closedDates')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canViewUsers") && (
-                    <TabsTrigger value="users" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.users')}>
-                      <Users className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.users')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageOrders") && (
-                    <TabsTrigger value="orders" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.orders')}>
-                      <ShoppingCart className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.orders')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageCategories") && (
-                    <TabsTrigger value="categories" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.categories')}>
-                      <Layers3 className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.categories')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageProducts") && (
-                    <TabsTrigger value="products" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.products')}>
-                      <Package className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">{adminT('tabs.products')}</span>
-                    </TabsTrigger>
-                  )}
-                </>
-              ) : (
-                // LTR order: normal order
-                <>
-                  {hasPermission("canManageProducts") && (
-                    <TabsTrigger value="products" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.products')}>
-                      <Package className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.products')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageCategories") && (
-                    <TabsTrigger value="categories" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.categories')}>
-                      <Layers3 className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.categories')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageOrders") && (
-                    <TabsTrigger value="orders" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.orders')}>
-                      <ShoppingCart className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.orders')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canViewUsers") && (
-                    <TabsTrigger value="users" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.users')}>
-                      <Users className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.users')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canViewSettings") && (
-                    <TabsTrigger value="store-settings" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.settings')}>
-                      <Settings className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.settings')}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canViewSettings") && (
-                    <TabsTrigger value="closed-dates" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.closedDates')}>
-                      <CalendarIcon className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.closedDates')}</span>
-                    </TabsTrigger>
-                  )}
-                  {isAdmin && (
-                    <TabsTrigger value="notifications" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title="Push Уведомления">
-                      <Bell className="w-4 h-4 ml-1" />
-                      <span className="admin-tab-text">Push</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageSettings") && (
-                    <TabsTrigger value="settings" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.permissions')}>
-                      <UserCheck className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.permissions')}</span>
-                    </TabsTrigger>
-                  )}
-                  {(hasPermission("canManageSettings") || hasPermission("canManageThemes")) && (
-                    <TabsTrigger value="themes" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.themes')}>
-                      <Palette className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.themes')}</span>
-                    </TabsTrigger>
-                  )}
-                  {isAdmin && branchesEnabled && (
-                    <TabsTrigger value="branches" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.branches')}>
-                      <Building2 className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.branches')}</span>
-                    </TabsTrigger>
-                  )}
-                  {isAdmin && (
-                    <TabsTrigger value="coupons" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={currentLanguage === 'ru' ? 'Купоны и лояльность' : currentLanguage === 'he' ? 'קופונים ונאמנות' : currentLanguage === 'ar' ? 'كوبونات والولاء' : 'Coupons & Loyalty'}>
-                      <Tag className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons'}</span>
-                    </TabsTrigger>
-                  )}
-                  {hasPermission("canManageTranslations") && (
-                    <TabsTrigger value="translations" className="admin-tabs-trigger text-xs sm:text-sm whitespace-nowrap" title={adminT('tabs.translations')}>
-                      <Globe className="w-4 h-4 mr-1" />
-                      <span className="admin-tab-text">{adminT('tabs.translations')}</span>
-                    </TabsTrigger>
-                  )}
-
-                </>
-              )}
-              </TabsList>
-            </div>
-          </div>
 
           {/* Products Management */}
           {hasPermission("canManageProducts") && (
             <TabsContent value="products" className="space-y-4 sm:space-y-6 products-container" data-tab="products">
-              <Card>
-                <CardHeader>
+              <Card className="border border-gray-200/80 rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)] bg-white overflow-hidden">
+                <CardHeader className="pb-4">
                   <div className={`flex flex-col gap-4 ${isRTL ? 'sm:flex-row-reverse' : 'sm:flex-row'} sm:justify-between sm:items-center`}>
                   <div className={`${isRTL ? 'text-right' : 'text-left'}`}>
-                    <CardTitle className={`flex items-center gap-2 text-lg sm:text-xl ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                      <Package className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <CardTitle className={`flex items-center gap-2.5 text-lg sm:text-xl font-bold text-gray-900 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                      <Package className="h-5 w-5 text-gray-700" />
                       {adminT('products.title')}
                     </CardTitle>
-                    <CardDescription className={`text-sm ${isRTL ? 'text-right' : 'text-left'}`}>
+                    <CardDescription className={`text-sm text-gray-500 mt-0.5 ${isRTL ? 'text-right' : 'text-left'}`}>
                       {adminT('products.description')}
                     </CardDescription>
                   </div>
@@ -5834,24 +5731,24 @@ export default function AdminDashboard() {
                       setEditingProduct(null);
                       setIsProductFormOpen(true);
                     }}
-                    className="bg-primary text-white hover:bg-primary hover:shadow-lg hover:shadow-black/30 transition-shadow duration-200 w-full sm:w-auto"
+                    className="bg-primary text-white hover:bg-primary/90 rounded-xl h-10 px-4 font-medium shadow-sm transition-colors w-full sm:w-auto gap-1.5"
                     size="sm"
                   >
-                    <Plus className={`h-4 w-4 ${isRTL ? 'mr-4' : 'mr-4'}`} />
+                    <Plus className="h-4 w-4" />
                     {adminT('actions.add')} {adminT('products.title')}
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 pt-0">
                 {/* Search and Filter Controls */}
                 <div className={`flex flex-col gap-3 ${isRTL ? 'lg:flex-row-reverse' : 'lg:flex-row'}`}>
                   <div className="relative flex-1">
-                    <Search className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? 'right-3' : 'left-3'}`} />
+                    <Search className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? 'right-3.5' : 'left-3.5'}`} />
                     <Input
                       placeholder={adminT('products.searchProducts')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className={`text-sm ${isRTL ? 'pr-10 text-right' : 'pl-10 text-left'}`}
+                      className={`h-10 rounded-xl border-gray-200 bg-gray-50/40 focus:bg-white text-sm ${isRTL ? 'pr-10 text-right' : 'pl-10 text-left'}`}
                     />
                   </div>
                   <div className={`flex flex-col gap-3 lg:flex-shrink-0 ${isRTL ? 'sm:flex-row-reverse' : 'sm:flex-row'}`}>
@@ -5866,16 +5763,16 @@ export default function AdminDashboard() {
                           String(adminT('products.allCategories'))
                         )}
                         currentLanguage={i18n.language}
-                        triggerClassName={`text-sm ${isRTL ? 'text-right' : 'text-left'}`}
+                        triggerClassName={`h-10 rounded-xl border-gray-200 bg-white text-sm ${isRTL ? 'text-right' : 'text-left'}`}
                       />
                     </div>
-                    <div className="relative min-w-[160px]">
-                      <Filter className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? 'right-3' : 'left-3'}`} />
+                    <div className="relative min-w-[165px]">
+                      <Filter className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none ${isRTL ? 'right-3' : 'left-3'}`} />
                       <Select value={selectedStatusFilter} onValueChange={setSelectedStatusFilter}>
-                        <SelectTrigger className={`text-sm ${isRTL ? 'pr-10 text-right' : 'pl-10 text-left'}`}>
+                        <SelectTrigger className={`h-10 rounded-xl border-gray-200 bg-white text-sm ${isRTL ? 'pr-9 text-right' : 'pl-9 text-left'}`}>
                           <SelectValue placeholder={adminT('products.productStatus')} />
                         </SelectTrigger>
-                        <SelectContent align="end" className="bg-white border border-gray-200 shadow-lg min-w-max">
+                        <SelectContent align="end" className="bg-white border border-gray-200 rounded-xl shadow-lg min-w-max">
                           <SelectItem value="all" className="text-gray-900 hover:bg-gray-100">{adminT('products.allProducts')}</SelectItem>
                           <SelectItem value="available" className="text-gray-900 hover:bg-gray-100">{adminT('products.availableProducts')}</SelectItem>
                           <SelectItem value="unavailable" className="text-gray-900 hover:bg-gray-100">{adminT('products.unavailableProducts')}</SelectItem>
@@ -5885,10 +5782,10 @@ export default function AdminDashboard() {
                       </Select>
                     </div>
                     {branchesEnabled && (branches as any[]).filter((b: any) => b.isActive).length > 1 && (
-                      <div className="relative min-w-[160px]">
-                        <Building2 className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 ${isRTL ? 'right-3' : 'left-3'}`} />
+                      <div className="relative min-w-[165px]">
+                        <Building2 className={`absolute top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none ${isRTL ? 'right-3' : 'left-3'}`} />
                         <Select value={selectedProductBranchFilter} onValueChange={setSelectedProductBranchFilter}>
-                          <SelectTrigger className={`text-sm ${isRTL ? 'pr-10 text-right' : 'pl-10 text-left'}`}>
+                          <SelectTrigger className={`h-10 rounded-xl border-gray-200 bg-white text-sm ${isRTL ? 'pr-9 text-right' : 'pl-9 text-left'}`}>
                             <SelectValue placeholder={adminT('branches.allBranches')} />
                           </SelectTrigger>
                           <SelectContent>
@@ -5905,11 +5802,11 @@ export default function AdminDashboard() {
 
                 {/* Products Table */}
                 {filteredProducts.length > 0 ? (
-                  <div className={`border rounded-lg bg-white overflow-x-auto ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
-                    <div className="table-container min-w-[600px] products">
+                  <div className={`border border-gray-200/80 rounded-xl bg-white overflow-x-auto ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                    <div className="table-container min-w-[640px] products">
                       <Table>
-                        <TableHeader>
-                          <TableRow>
+                        <TableHeader className="bg-gray-50/80">
+                          <TableRow className="border-b border-gray-200/80 hover:bg-transparent">
                             {/* Dynamically order columns for RTL */}
                             {(isRTL || document.documentElement.lang === 'he' || document.documentElement.lang === 'ar') ? (
                               // RTL order: Status, Price, Category, Name (reversed)
@@ -6062,53 +5959,85 @@ export default function AdminDashboard() {
                             return (
                               <TableRow key={product.id} className={
                               effectiveStatus !== "available"
-                                ? 'bg-gray-50 hover:bg-gray-100' 
-                                : 'hover:bg-gray-50'
+                                ? 'bg-gray-50/70 hover:bg-gray-100/70 border-b border-gray-100'
+                                : 'hover:bg-gray-50/60 border-b border-gray-100'
                             }>
                               {/* Dynamically order columns for RTL */}
                               {isRTL ? (
-                                // RTL order: Status, Price, Category, Name (reversed)
+                                // RTL order: Status, Price, Category, Sort, Name (reversed)
                                 <>
-                                  <TableCell className="px-2 sm:px-4 py-2 text-right">
+                                  <TableCell className="px-3 sm:px-4 py-3 text-right">
                                     <div className="flex flex-col gap-1 items-center justify-center">
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => openAvailabilityModal(product, effectiveStatus)}
-                                        className={`h-10 w-10 p-0 rounded-lg transition-all duration-200 ${
-                                          effectiveStatus === "available"
-                                            ? 'text-green-600 hover:text-green-700 hover:bg-green-50'
-                                            : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'
-                                        }`}
-                                        title={effectiveStatus === "available" 
-                                          ? adminT('products.hideProduct') 
-                                          : adminT('products.showProduct')
-                                        }
-                                      >
-                                        {effectiveStatus === "available" 
-                                          ? <Eye className="h-6 w-6" /> 
-                                          : <EyeOff className="h-6 w-6" />
-                                        }
-                                      </Button>
-                                      <button
-                                        onClick={() => toggleSpecialOfferMutation.mutate({ id: product.id, isSpecialOffer: !displaySpecialOffer })}
-                                        className={`h-8 w-8 p-0 rounded-lg text-xl leading-none transition-all duration-200 border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-yellow-50 ${
-                                          showStar ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400'
-                                        }`}
-                                        title={adminT('products.productsWithDiscount')}
-                                        type="button"
-                                      >
-                                        {showStar ? '★' : '☆'}
-                                      </button>
+                                      <div className="flex items-center justify-center gap-1.5">
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          onClick={() => openAvailabilityModal(product, effectiveStatus)}
+                                          className={`h-8 w-10 p-0 rounded-lg transition-colors ${
+                                            effectiveStatus === "available"
+                                              ? 'bg-gray-100/80 text-gray-700 hover:bg-gray-200/80 hover:text-gray-900'
+                                              : 'bg-gray-100/60 text-gray-400 hover:bg-gray-200/70 hover:text-gray-600'
+                                          }`}
+                                          title={effectiveStatus === "available"
+                                            ? adminT('products.hideProduct')
+                                            : adminT('products.showProduct')
+                                          }
+                                        >
+                                          {effectiveStatus === "available"
+                                            ? <Eye className="h-4 w-4" />
+                                            : <EyeOff className="h-4 w-4" />
+                                          }
+                                        </Button>
+                                        <button
+                                          onClick={() => toggleSpecialOfferMutation.mutate({ id: product.id, isSpecialOffer: !displaySpecialOffer })}
+                                          className={`h-8 w-8 p-0 rounded-lg transition-colors border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-amber-50 ${
+                                            showStar ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'
+                                          }`}
+                                          title={adminT('products.productsWithDiscount')}
+                                          type="button"
+                                        >
+                                          <Star className={`h-4 w-4 ${showStar ? 'fill-amber-400 text-amber-500' : ''}`} />
+                                        </button>
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              className="h-8 w-8 p-0 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                                            >
+                                              <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent align="start" className="bg-white border border-gray-200 rounded-xl shadow-lg">
+                                            <DropdownMenuItem
+                                              onClick={() => {
+                                                setEditingProduct(product);
+                                                setIsProductFormOpen(true);
+                                              }}
+                                              className="cursor-pointer gap-2"
+                                            >
+                                              <Edit className="h-4 w-4 text-gray-500" />
+                                              {adminT('actions.edit')}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                              onClick={() => openAvailabilityModal(product, effectiveStatus)}
+                                              className="cursor-pointer gap-2"
+                                            >
+                                              {effectiveStatus === "available" ? <EyeOff className="h-4 w-4 text-gray-500" /> : <Eye className="h-4 w-4 text-gray-500" />}
+                                              {effectiveStatus === "available" ? adminT('products.hideProduct') : adminT('products.showProduct')}
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      </div>
                                       {effectiveStatus === "out_of_stock_today" && (
-                                        <div className="inline-block px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-md mt-1">
+                                        <div className="inline-block px-2 py-0.5 text-xs bg-amber-50 text-amber-700 border border-amber-200/70 rounded-md">
                                           {adminT('products.preorder')}
                                         </div>
                                       )}
                                       {workerBranchStatuses && workerBranchStatuses.length > 1 && workerBranchStatuses.slice(1).map((bs: any) => {
                                         const bName = (branches as any[]).find((b: any) => b.id === bs.branchId)?.name || `#${bs.branchId}`;
                                         return (
-                                          <div key={bs.branchId} className={`inline-block px-1 py-0.5 text-xs rounded mt-0.5 ${bs.availabilityStatus === 'available' ? 'bg-green-100 text-green-700' : bs.availabilityStatus === 'out_of_stock_today' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`} title={`${bName}: ${bs.availabilityStatus}`}>
+                                          <div key={bs.branchId} className={`inline-block px-1.5 py-0.5 text-xs rounded mt-0.5 ${bs.availabilityStatus === 'available' ? 'bg-green-100 text-green-700' : bs.availabilityStatus === 'out_of_stock_today' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`} title={`${bName}: ${bs.availabilityStatus}`}>
                                             {bName}
                                           </div>
                                         );
@@ -6128,12 +6057,12 @@ export default function AdminDashboard() {
                                       )}
                                     </div>
                                   </TableCell>
-                                  <TableCell className="px-2 sm:px-4 py-2 text-right">
-                                    <div className={`text-xs sm:text-sm p-2 rounded ${product.isSpecialOffer && product.discountType && product.discountValue ? 'bg-yellow-50 border border-yellow-200' : ''}`}>
+                                  <TableCell className="px-3 sm:px-4 py-3 text-right">
+                                    <div className={`text-sm ${product.isSpecialOffer && product.discountType && product.discountValue ? 'bg-amber-50/70 border border-amber-200/70 rounded-lg px-2 py-1 inline-block' : ''}`}>
                                       {product.isSpecialOffer && product.discountType && product.discountValue && !isNaN(parseFloat(product.discountValue)) ? (
-                                        <div className="space-y-1">
-                                          <div className="text-gray-400 line-through text-xs" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
-                                          <div className="font-semibold text-gray-900" dir="ltr">
+                                        <div className="space-y-0.5">
+                                          <div className="text-gray-400 line-through text-xs tabular-nums" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
+                                          <div className="font-semibold text-gray-900 tabular-nums" dir="ltr">
                                             {formatCurrency(
                                               product.discountType === "percentage"
                                                 ? parseFloat(product.price || product.pricePerKg || "0") * (1 - parseFloat(product.discountValue) / 100)
@@ -6145,9 +6074,9 @@ export default function AdminDashboard() {
                                           </div>
                                         </div>
                                       ) : (
-                                        <div className="font-semibold text-gray-900" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
+                                        <div className="font-semibold text-gray-900 tabular-nums" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
                                       )}
-                                      <div className="text-gray-500 text-xs mt-1">{getUnitDisplay(product.unit || "100g")}</div>
+                                      <div className="text-gray-400 text-xs mt-0.5">{getUnitDisplay(product.unit || "100g")}</div>
                                       {(() => {
                                         const vd = ((listVolumeDiscounts as any)?.[product.id] || []).filter((d: any) => d.isActive);
                                         if (!vd.length) return null;
@@ -6156,73 +6085,103 @@ export default function AdminDashboard() {
                                         const qty = (pu === '100g' || pu === '100ml') ? Math.round(parseFloat(best.minQuantity) * 100) : parseFloat(best.minQuantity);
                                         const sfx = adminT(`products.volumeDiscount.unitSuffix.${pu}`) || '';
                                         const dlbl = best.discountType === 'percentage' ? `${best.discountValue}%` : formatCurrency(parseFloat(best.discountValue));
-                                        return <div className="mt-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded px-1.5 py-0.5 inline-block" dir="ltr">{adminT('products.volumeDiscount.discountWord')} {dlbl} {adminT('products.volumeDiscount.fromLabel')} {qty}{sfx}</div>;
+                                        return <div className="mt-1 text-xs bg-blue-50 border border-blue-200/70 text-blue-700 rounded-md px-1.5 py-0.5 inline-block" dir="ltr">{adminT('products.volumeDiscount.discountWord')} {dlbl} {adminT('products.volumeDiscount.fromLabel')} {qty}{sfx}</div>;
                                       })()}
                                     </div>
                                   </TableCell>
-                                  <TableCell className="px-2 sm:px-4 py-2 text-right">
+                                  <TableCell className="px-3 sm:px-4 py-3 text-right">
                                     <div className="flex flex-wrap gap-1.5 justify-center">
                                       {product.categories?.map((category: any) => (
-                                        <span 
+                                        <span
                                           key={category.id}
-                                          title={getLocalizedField(category, "name", i18n.language as SupportedLanguage)} 
-                                          className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-primary text-white hover:bg-primary shadow-sm hover:shadow-md transition-all duration-200 hover:scale-105 max-w-[120px] text-center whitespace-nowrap overflow-hidden text-ellipsis"
+                                          title={getLocalizedField(category, "name", i18n.language as SupportedLanguage)}
+                                          className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 max-w-[140px] whitespace-nowrap overflow-hidden text-ellipsis"
                                         >
-                                          
                                           {getLocalizedField(category, "name", i18n.language as SupportedLanguage)}
                                         </span>
                                       ))}
                                     </div>
                                   </TableCell>
-                                  <TableCell className="px-2 sm:px-4 py-2 text-center hidden sm:table-cell">
-                                    <span className="text-xs text-gray-500 tabular-nums">{product.sortOrder ?? 0}</span>
+                                  <TableCell className="px-3 sm:px-4 py-3 text-center hidden sm:table-cell">
+                                    <span className="text-sm text-gray-500 tabular-nums">{product.sortOrder ?? 0}</span>
                                   </TableCell>
-                                  <TableCell className="px-2 sm:px-4 py-2 text-right max-w-[150px] w-[150px]">
+                                  <TableCell className="px-3 sm:px-4 py-3 text-right min-w-[200px]">
                                     <button
                                       onClick={() => {
                                         setEditingProduct(product);
                                         setIsProductFormOpen(true);
                                       }}
-                                      className={`font-medium text-xs sm:text-sm hover:text-primary transition-colors cursor-pointer break-words whitespace-normal leading-relaxed p-0 border-0 bg-transparent ${isRTL ? 'text-right justify-end' : 'text-left justify-start'}`}
+                                      className="flex items-center gap-3 w-full text-right group cursor-pointer p-0 border-0 bg-transparent"
                                     >
-                                      {localizedName}
+                                      {product.imageUrl ? (
+                                        <img
+                                          src={getThumbnailUrl(product.imageUrl) || product.imageUrl}
+                                          alt={localizedName}
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="w-11 h-11 rounded-xl object-cover shrink-0 border border-gray-200/70 bg-gray-50"
+                                          onError={(e) => handleThumbnailError(e, product.imageUrl)}
+                                        />
+                                      ) : (
+                                        <div className="w-11 h-11 rounded-xl shrink-0 border border-gray-200/70 bg-gray-100/80 flex items-center justify-center text-gray-400">
+                                          <Package className="h-5 w-5" />
+                                        </div>
+                                      )}
+                                      <span className="font-semibold text-sm text-gray-900 group-hover:text-primary transition-colors break-words whitespace-normal leading-snug">
+                                        {localizedName}
+                                      </span>
                                     </button>
                                   </TableCell>
                                 </>
                               ) : (
-                                // LTR order: Name, Category, Price, Status (normal)
+                                // LTR order: Name, Category, Price, Sort, Status (normal)
                                 <>
-                                  <TableCell className={`px-2 sm:px-4 py-2 ${isRTL ? 'text-right' : 'text-left'} max-w-[150px] w-[150px]`}>
+                                  <TableCell className="px-3 sm:px-4 py-3 text-left min-w-[200px]">
                                     <button
                                       onClick={() => {
                                         setEditingProduct(product);
                                         setIsProductFormOpen(true);
                                       }}
-                                      className={`font-medium text-xs sm:text-sm hover:text-primary transition-colors cursor-pointer break-words whitespace-normal leading-relaxed p-0 border-0 bg-transparent ${isRTL ? 'text-right justify-end' : 'text-left justify-start'}`}
+                                      className="flex items-center gap-3 w-full text-left group cursor-pointer p-0 border-0 bg-transparent"
                                     >
-                                      {localizedName}
+                                      {product.imageUrl ? (
+                                        <img
+                                          src={getThumbnailUrl(product.imageUrl) || product.imageUrl}
+                                          alt={localizedName}
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="w-11 h-11 rounded-xl object-cover shrink-0 border border-gray-200/70 bg-gray-50"
+                                          onError={(e) => handleThumbnailError(e, product.imageUrl)}
+                                        />
+                                      ) : (
+                                        <div className="w-11 h-11 rounded-xl shrink-0 border border-gray-200/70 bg-gray-100/80 flex items-center justify-center text-gray-400">
+                                          <Package className="h-5 w-5" />
+                                        </div>
+                                      )}
+                                      <span className="font-semibold text-sm text-gray-900 group-hover:text-primary transition-colors break-words whitespace-normal leading-snug">
+                                        {localizedName}
+                                      </span>
                                     </button>
                                   </TableCell>
-                                  <TableCell className={`px-2 sm:px-4 py-2 ${isRTL ? 'text-right' : 'text-left'}`}>
-                                    <div className="flex flex-wrap gap-1.5 justify-center">
+                                  <TableCell className="px-3 sm:px-4 py-3 text-left">
+                                    <div className="flex flex-wrap gap-1.5">
                                       {product.categories?.map((category: any) => (
-                                        <span 
+                                        <span
                                           key={category.id}
-                                          title={getLocalizedField(category, "name", i18n.language as SupportedLanguage)} 
-                                          className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-primary text-white hover:bg-primary shadow-sm hover:shadow-md transition-all duration-200 hover:scale-105 max-w-[120px] text-center whitespace-nowrap overflow-hidden text-ellipsis"
+                                          title={getLocalizedField(category, "name", i18n.language as SupportedLanguage)}
+                                          className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 max-w-[140px] whitespace-nowrap overflow-hidden text-ellipsis"
                                         >
-                                          
                                           {getLocalizedField(category, "name", i18n.language as SupportedLanguage)}
                                         </span>
                                       ))}
                                     </div>
                                   </TableCell>
-                                  <TableCell className={`px-2 sm:px-4 py-2 ${isRTL ? 'text-right' : 'text-left'}`}>
-                                    <div className={`text-xs sm:text-sm p-2 rounded ${product.isSpecialOffer && product.discountType && product.discountValue ? 'bg-yellow-50 border border-yellow-200' : ''}`}>
+                                  <TableCell className="px-3 sm:px-4 py-3 text-left">
+                                    <div className={`text-sm ${product.isSpecialOffer && product.discountType && product.discountValue ? 'bg-amber-50/70 border border-amber-200/70 rounded-lg px-2 py-1 inline-block' : ''}`}>
                                       {product.isSpecialOffer && product.discountType && product.discountValue && !isNaN(parseFloat(product.discountValue)) ? (
-                                        <div className="space-y-1">
-                                          <div className="text-gray-400 line-through text-xs" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
-                                          <div className="font-semibold text-gray-900" dir="ltr">
+                                        <div className="space-y-0.5">
+                                          <div className="text-gray-400 line-through text-xs tabular-nums" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
+                                          <div className="font-semibold text-gray-900 tabular-nums" dir="ltr">
                                             {formatCurrency(
                                               product.discountType === "percentage"
                                                 ? parseFloat(product.price || product.pricePerKg || "0") * (1 - parseFloat(product.discountValue) / 100)
@@ -6234,9 +6193,9 @@ export default function AdminDashboard() {
                                           </div>
                                         </div>
                                       ) : (
-                                        <div className="font-semibold text-gray-900" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
+                                        <div className="font-semibold text-gray-900 tabular-nums" dir="ltr">{formatCurrency(product.price || product.pricePerKg)}</div>
                                       )}
-                                      <div className="text-gray-500 text-xs mt-1">{getUnitDisplay(product.unit || "100g")}</div>
+                                      <div className="text-gray-400 text-xs mt-0.5">{getUnitDisplay(product.unit || "100g")}</div>
                                       {(() => {
                                         const vd = ((listVolumeDiscounts as any)?.[product.id] || []).filter((d: any) => d.isActive);
                                         if (!vd.length) return null;
@@ -6245,53 +6204,85 @@ export default function AdminDashboard() {
                                         const qty = (pu === '100g' || pu === '100ml') ? Math.round(parseFloat(best.minQuantity) * 100) : parseFloat(best.minQuantity);
                                         const sfx = adminT(`products.volumeDiscount.unitSuffix.${pu}`) || '';
                                         const dlbl = best.discountType === 'percentage' ? `${best.discountValue}%` : formatCurrency(parseFloat(best.discountValue));
-                                        return <div className="mt-1 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded px-1.5 py-0.5 inline-block" dir="ltr">{adminT('products.volumeDiscount.discountWord')} {dlbl} {adminT('products.volumeDiscount.fromLabel')} {qty}{sfx}</div>;
+                                        return <div className="mt-1 text-xs bg-blue-50 border border-blue-200/70 text-blue-700 rounded-md px-1.5 py-0.5 inline-block" dir="ltr">{adminT('products.volumeDiscount.discountWord')} {dlbl} {adminT('products.volumeDiscount.fromLabel')} {qty}{sfx}</div>;
                                       })()}
                                     </div>
                                   </TableCell>
-                                  <TableCell className="px-2 sm:px-4 py-2 text-center hidden sm:table-cell">
-                                    <span className="text-xs text-gray-500 tabular-nums">{product.sortOrder ?? 0}</span>
+                                  <TableCell className="px-3 sm:px-4 py-3 text-center hidden sm:table-cell">
+                                    <span className="text-sm text-gray-500 tabular-nums">{product.sortOrder ?? 0}</span>
                                   </TableCell>
-                                  <TableCell className={`px-2 sm:px-4 py-2 ${isRTL ? 'text-right' : 'text-left'}`}>
+                                  <TableCell className="px-3 sm:px-4 py-3 text-center">
                                     <div className="flex flex-col gap-1 items-center justify-center">
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => openAvailabilityModal(product, effectiveStatus)}
-                                        className={`h-10 w-10 p-0 rounded-lg transition-all duration-200 ${
-                                          effectiveStatus === "available"
-                                            ? 'text-green-600 hover:text-green-700 hover:bg-green-50'
-                                            : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'
-                                        }`}
-                                        title={effectiveStatus === "available" 
-                                          ? adminT('products.hideProduct') 
-                                          : adminT('products.showProduct')
-                                        }
-                                      >
-                                        {effectiveStatus === "available" 
-                                          ? <Eye className="h-6 w-6" /> 
-                                          : <EyeOff className="h-6 w-6" />
-                                        }
-                                      </Button>
-                                      <button
-                                        onClick={() => toggleSpecialOfferMutation.mutate({ id: product.id, isSpecialOffer: !displaySpecialOffer })}
-                                        className={`h-8 w-8 p-0 rounded-lg text-xl leading-none transition-all duration-200 border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-yellow-50 ${
-                                          showStar ? 'text-yellow-500' : 'text-gray-300 hover:text-yellow-400'
-                                        }`}
-                                        title={adminT('products.productsWithDiscount')}
-                                        type="button"
-                                      >
-                                        {showStar ? '★' : '☆'}
-                                      </button>
+                                      <div className="flex items-center justify-center gap-1.5">
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          onClick={() => openAvailabilityModal(product, effectiveStatus)}
+                                          className={`h-8 w-10 p-0 rounded-lg transition-colors ${
+                                            effectiveStatus === "available"
+                                              ? 'bg-gray-100/80 text-gray-700 hover:bg-gray-200/80 hover:text-gray-900'
+                                              : 'bg-gray-100/60 text-gray-400 hover:bg-gray-200/70 hover:text-gray-600'
+                                          }`}
+                                          title={effectiveStatus === "available"
+                                            ? adminT('products.hideProduct')
+                                            : adminT('products.showProduct')
+                                          }
+                                        >
+                                          {effectiveStatus === "available"
+                                            ? <Eye className="h-4 w-4" />
+                                            : <EyeOff className="h-4 w-4" />
+                                          }
+                                        </Button>
+                                        <button
+                                          onClick={() => toggleSpecialOfferMutation.mutate({ id: product.id, isSpecialOffer: !displaySpecialOffer })}
+                                          className={`h-8 w-8 p-0 rounded-lg transition-colors border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-amber-50 ${
+                                            showStar ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'
+                                          }`}
+                                          title={adminT('products.productsWithDiscount')}
+                                          type="button"
+                                        >
+                                          <Star className={`h-4 w-4 ${showStar ? 'fill-amber-400 text-amber-500' : ''}`} />
+                                        </button>
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              className="h-8 w-8 p-0 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                                            >
+                                              <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent align="end" className="bg-white border border-gray-200 rounded-xl shadow-lg">
+                                            <DropdownMenuItem
+                                              onClick={() => {
+                                                setEditingProduct(product);
+                                                setIsProductFormOpen(true);
+                                              }}
+                                              className="cursor-pointer gap-2"
+                                            >
+                                              <Edit className="h-4 w-4 text-gray-500" />
+                                              {adminT('actions.edit')}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                              onClick={() => openAvailabilityModal(product, effectiveStatus)}
+                                              className="cursor-pointer gap-2"
+                                            >
+                                              {effectiveStatus === "available" ? <EyeOff className="h-4 w-4 text-gray-500" /> : <Eye className="h-4 w-4 text-gray-500" />}
+                                              {effectiveStatus === "available" ? adminT('products.hideProduct') : adminT('products.showProduct')}
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      </div>
                                       {effectiveStatus === "out_of_stock_today" && (
-                                        <div className="inline-block px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-md mt-1">
+                                        <div className="inline-block px-2 py-0.5 text-xs bg-amber-50 text-amber-700 border border-amber-200/70 rounded-md">
                                           {adminT('products.preorder')}
                                         </div>
                                       )}
                                       {workerBranchStatuses && workerBranchStatuses.length > 1 && workerBranchStatuses.slice(1).map((bs: any) => {
                                         const bName = (branches as any[]).find((b: any) => b.id === bs.branchId)?.name || `#${bs.branchId}`;
                                         return (
-                                          <div key={bs.branchId} className={`inline-block px-1 py-0.5 text-xs rounded mt-0.5 ${bs.availabilityStatus === 'available' ? 'bg-green-100 text-green-700' : bs.availabilityStatus === 'out_of_stock_today' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`} title={`${bName}: ${bs.availabilityStatus}`}>
+                                          <div key={bs.branchId} className={`inline-block px-1.5 py-0.5 text-xs rounded mt-0.5 ${bs.availabilityStatus === 'available' ? 'bg-green-100 text-green-700' : bs.availabilityStatus === 'out_of_stock_today' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`} title={`${bName}: ${bs.availabilityStatus}`}>
                                             {bName}
                                           </div>
                                         );
@@ -8759,7 +8750,8 @@ export default function AdminDashboard() {
             </TabsContent>
           )}
 
-        </Tabs>
+          </Tabs>
+        </div>
       </div>
 
       {/* Product Form Dialog */}
