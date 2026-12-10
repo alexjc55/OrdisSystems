@@ -1,4 +1,4 @@
-import { Home, User, ShoppingCart, Menu, X, Utensils, Settings, BarChart3, Download, LogOut, ClipboardList, Package, Tag, Users, Layers3, ChevronDown, Grid3X3 } from "lucide-react";
+import { Home, User, ShoppingCart, Menu, X, Settings, BarChart3, Download, LogOut, ClipboardList, Package, Tag, Users, Layers3, ChevronDown, Grid3X3 } from "lucide-react";
 import { UTMLink } from "@/components/UTMLink";
 import { useCommonTranslation, useAdminTranslation, useShopTranslation, useLanguage } from "@/hooks/use-language";
 import { useCartStore } from "@/lib/cart";
@@ -329,32 +329,12 @@ export function BottomNav() {
               );
             })() : (
               <div className="space-y-1.5">
-                {/* Storefront / Customer Hybrid Menu */}
-                <Link
-                  href="/"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    window.scrollTo({ top: 0, behavior: 'instant' });
-                  }}
-                >
-                  <div
-                    className={`w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base transition-colors cursor-pointer ${
-                      isActive("/")
-                        ? 'bg-primary/10 text-primary font-semibold'
-                        : 'text-gray-800 hover:bg-gray-100/80 font-medium'
-                    }`}
-                  >
-                    <Utensils className={`w-5 h-5 shrink-0 ${isActive("/") ? 'text-primary' : 'text-gray-500'}`} />
-                    <span>{t('menu')}</span>
-                  </div>
-                </Link>
-
                 {/* Collapsible Product Categories accordion */}
                 <div>
                   <button
                     type="button"
                     onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                    className={`w-full min-h-[52px] flex items-center !justify-start gap-3.5 px-4 py-3 rounded-xl text-base transition-colors ${
+                    className={`w-full min-h-[52px] flex items-center !justify-start gap-3.5 px-4 py-3 rounded-xl text-base border-0 transition-colors ${
                       location.includes('/category/') || location.includes('/all-products')
                         ? 'bg-primary/10 text-primary font-semibold'
                         : 'text-gray-800 hover:bg-gray-100/80 font-medium'
@@ -419,7 +399,7 @@ export function BottomNav() {
                   </Link>
                 ) : (
                   <Link href="/auth" onClick={() => setIsMenuOpen(false)}>
-                    <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold bg-green-600 hover:bg-green-700 text-white transition-colors cursor-pointer">
+                    <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 border border-emerald-200/80 transition-colors cursor-pointer">
                       <User className="w-5 h-5 shrink-0" />
                       <span>{t('login')}</span>
                     </div>
@@ -427,11 +407,15 @@ export function BottomNav() {
                 )}
 
                 {isStaff && (
-                  <div className="pt-2.5 mt-2.5 border-t border-gray-100 space-y-1.5">
+                  <div className="pt-2.5 mt-2.5 border-t border-gray-100 space-y-2">
                     <Link href="/admin" onClick={() => setIsMenuOpen(false)}>
                       <div
-                        className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold text-white transition-colors cursor-pointer"
-                        style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
+                        className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold border transition-colors cursor-pointer"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
+                          color: 'var(--color-primary, #ff6600)',
+                          borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 28%, white)',
+                        }}
                       >
                         <Settings className="w-5 h-5 shrink-0" />
                         <span>{t('admin')}</span>
@@ -439,7 +423,7 @@ export function BottomNav() {
                     </Link>
                     {isAdmin && (
                       <Link href="/admin/analytics" onClick={() => setIsMenuOpen(false)}>
-                        <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-medium text-purple-700 bg-purple-50 hover:bg-purple-100/80 transition-colors cursor-pointer">
+                        <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100/80 border border-purple-200/70 transition-colors cursor-pointer">
                           <BarChart3 className="w-5 h-5 shrink-0" />
                           <span>{adminT('analytics.title')}</span>
                         </div>
@@ -491,14 +475,23 @@ export function BottomNav() {
             {!isOnAdminArea && !isInstalled && isMobile && (
               <div className="border-t border-gray-100 pt-4">
                 <div
-                  className="flex items-center justify-center min-h-[50px] px-4 py-3 rounded-xl text-white transition-colors cursor-pointer"
-                  style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
+                  className="flex items-center justify-center gap-2.5 min-h-[52px] px-4 py-3 rounded-xl border-[1.5px] shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 13%, white)',
+                    color: 'var(--color-primary, #ff6600)',
+                    borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 45%, white)',
+                  }}
                   onClick={() => {
                     installApp();
                     setIsMenuOpen(false);
                   }}
                 >
-                  <Download className="h-5 w-5 me-2.5" />
+                  <span
+                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 18%, white)' }}
+                  >
+                    <Download className="h-4 w-4" />
+                  </span>
                   <span className="font-semibold text-base">{t('pwa.installApp')}</span>
                 </div>
               </div>
