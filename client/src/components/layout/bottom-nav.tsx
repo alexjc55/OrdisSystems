@@ -172,7 +172,6 @@ export function BottomNav() {
   const renderQuickButtons = () => {
     if (!isStaff) return null;
     const quickButtons: string[] = (storeSettings as any)?.mobileQuickButtons || [];
-    if (quickButtons.length === 0) return null;
 
     const BUTTON_CONFIG: Record<string, { label: () => string; icon: React.ReactNode; classes: string; perm: string }> = {
       orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-5 w-5 shrink-0" />, classes: 'bg-blue-50/90 text-blue-700 border-blue-200/80 hover:bg-blue-100/70',       perm: 'canManageOrders' },
@@ -181,8 +180,65 @@ export function BottomNav() {
       users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-5 w-5 shrink-0" />, classes: 'bg-cyan-50/90 text-cyan-700 border-cyan-200/80 hover:bg-cyan-100/70',           perm: 'canViewUsers' },
     };
 
-    const visibleQuickButtons = quickButtons.filter((k) => BUTTON_CONFIG[k] && hasAdminPerm(BUTTON_CONFIG[k].perm));
-    if (visibleQuickButtons.length === 0) return null;
+    type QuickItem = {
+      key: string;
+      label: string;
+      icon: React.ReactNode;
+      classes?: string;
+      style?: React.CSSProperties;
+      onClick: () => void;
+    };
+
+    const itemsList: QuickItem[] = [];
+
+    if (!isOnAdmin) {
+      itemsList.push({
+        key: 'admin-panel',
+        label: t('admin'),
+        icon: <Settings className="h-5 w-5 shrink-0" />,
+        style: {
+          backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
+          color: 'var(--color-primary, #ff6600)',
+          borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 28%, white)',
+        },
+        onClick: () => {
+          setIsMenuOpen(false);
+          setLocation('/admin');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        },
+      });
+    }
+
+    if (isAdmin && !isOnAnalytics) {
+      itemsList.push({
+        key: 'analytics',
+        label: adminT('analytics.title'),
+        icon: <BarChart3 className="h-5 w-5 shrink-0" />,
+        classes: 'bg-purple-50 text-purple-700 border-purple-200/80 hover:bg-purple-100/70',
+        onClick: () => {
+          setIsMenuOpen(false);
+          setLocation('/admin/analytics');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        },
+      });
+    }
+
+    quickButtons
+      .filter((k) => BUTTON_CONFIG[k] && hasAdminPerm(BUTTON_CONFIG[k].perm))
+      .forEach((key) => {
+        const cfg = BUTTON_CONFIG[key];
+        itemsList.push({
+          key,
+          label: cfg.label(),
+          icon: cfg.icon,
+          classes: cfg.classes,
+          onClick: () => navigateAdmin(key),
+        });
+      });
+
+    if (itemsList.length === 0) return null;
+
+    const isOddCount = itemsList.length % 2 === 1;
 
     return (
       <div className="border-t border-gray-100 pt-4">
@@ -190,17 +246,18 @@ export function BottomNav() {
           {adminT('storeSettings.quickAccess')}
         </span>
         <div className="grid grid-cols-2 gap-2">
-          {visibleQuickButtons.map((key) => {
-            const cfg = BUTTON_CONFIG[key];
+          {itemsList.map((item, idx) => {
+            const spanFull = isOddCount && idx === itemsList.length - 1;
             return (
               <button
-                key={key}
+                key={item.key}
                 type="button"
-                onClick={() => navigateAdmin(key)}
-                className={`flex items-center justify-center gap-2 min-h-[48px] px-3.5 py-2.5 rounded-xl border font-semibold text-[15px] active:scale-[0.98] transition-colors ${cfg.classes}`}
+                onClick={item.onClick}
+                style={item.style}
+                className={`flex items-center justify-center gap-2 min-h-[48px] px-3.5 py-2.5 rounded-xl border font-semibold text-[15px] active:scale-[0.98] transition-colors ${item.classes || ''} ${spanFull ? 'col-span-2' : ''}`}
               >
-                {cfg.icon}
-                <span className="truncate">{cfg.label()}</span>
+                {item.icon}
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
@@ -215,10 +272,10 @@ export function BottomNav() {
         <div
           ref={menuRef}
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="fixed inset-x-0 top-0 bottom-[60px] z-[56] bg-white md:hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed inset-x-0 top-16 bottom-[60px] z-[49] bg-white md:hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
-          {/* Scrollable fullscreen body */}
-          <div className="flex-1 overflow-y-auto px-4 pt-5 pb-4 space-y-4">
+          {/* Scrollable fullscreen body below fixed header */}
+          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-4 space-y-4">
             {isOnAdminArea ? (() => {
               const adminPrimary = [
                 { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products') },
@@ -308,23 +365,6 @@ export function BottomNav() {
                       )}
                     </div>
                   )}
-
-                  {isAdmin && (
-                    <div className="pt-2 mt-2 border-t border-gray-100">
-                      <Link href="/admin/analytics" onClick={() => setIsMenuOpen(false)}>
-                        <div
-                          className={`w-full min-h-[50px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base transition-colors cursor-pointer ${
-                            isOnAnalytics
-                              ? 'bg-purple-600 text-white font-semibold'
-                              : 'text-purple-700 bg-purple-50 hover:bg-purple-100/80 font-medium'
-                          }`}
-                        >
-                          <BarChart3 className="w-5 h-5 shrink-0" />
-                          <span>{adminT('analytics.title')}</span>
-                        </div>
-                      </Link>
-                    </div>
-                  )}
                 </div>
               );
             })() : (
@@ -404,32 +444,6 @@ export function BottomNav() {
                       <span>{t('login')}</span>
                     </div>
                   </Link>
-                )}
-
-                {isStaff && (
-                  <div className="pt-2.5 mt-2.5 border-t border-gray-100 space-y-2">
-                    <Link href="/admin" onClick={() => setIsMenuOpen(false)}>
-                      <div
-                        className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold border transition-colors cursor-pointer"
-                        style={{
-                          backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
-                          color: 'var(--color-primary, #ff6600)',
-                          borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 28%, white)',
-                        }}
-                      >
-                        <Settings className="w-5 h-5 shrink-0" />
-                        <span>{t('admin')}</span>
-                      </div>
-                    </Link>
-                    {isAdmin && (
-                      <Link href="/admin/analytics" onClick={() => setIsMenuOpen(false)}>
-                        <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100/80 border border-purple-200/70 transition-colors cursor-pointer">
-                          <BarChart3 className="w-5 h-5 shrink-0" />
-                          <span>{adminT('analytics.title')}</span>
-                        </div>
-                      </Link>
-                    )}
-                  </div>
                 )}
               </div>
             )}
