@@ -1100,7 +1100,21 @@
     "aboutUsAddPhotos": "إضافة صور",
     "aboutUsPhotoUploaded": "تم رفع الصورة",
     "aboutUsPhotoUploadError": "فشل رفع الصورة",
-    "aboutUsPhotoTooLarge": "حجم الملف كبير جدًا (الحد الأقصى 5 ميجابايت)"
+    "aboutUsPhotoTooLarge": "حجم الملف كبير جدًا (الحد الأقصى 5 ميجابايت)",
+    "richTextToolbar": "شريط تنسيق النص",
+    "richTextHeading": "عنوان فرعي",
+    "richTextBold": "عريض",
+    "richTextItalic": "مائل",
+    "richTextUnderline": "تسطير",
+    "richTextBulletList": "قائمة نقطية",
+    "richTextNumberedList": "قائمة مرقمة",
+    "richTextAlignLeft": "محاذاة لليسار",
+    "richTextAlignCenter": "توسيط",
+    "richTextAlignRight": "محاذاة لليمين",
+    "richTextColor": "لون النص",
+    "richTextLink": "إدراج رابط",
+    "richTextUnlink": "إزالة الرابط",
+    "richTextClear": "مسح التنسيق"
   },
   "systemSettings": {
     "canManageProducts": "إدارة المنتجات",

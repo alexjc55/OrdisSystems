@@ -1,266 +1,410 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { Button } from './button';
-import { Textarea } from './textarea';
-import { Bold, Italic, Underline, Type, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useLanguage } from '@/hooks/use-language';
+import { useEffect, useRef, useState } from "react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Heading3,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Palette,
+  RemoveFormatting,
+  Underline,
+  Unlink,
+} from "lucide-react";
+import { sanitizeRichText, containsHtmlMarkup } from "@/lib/sanitize-rich-text";
 
 interface RichTextEditorProps {
   value: string;
-  onChange: (value: string) => void;
+  onChange: (html: string) => void;
   placeholder?: string;
+  isRTL?: boolean;
   className?: string;
+  adminT?: (key: string) => string;
 }
 
-const editorI18n: Record<string, {
-  bold: string; italic: string; underline: string;
-  upper: string; lower: string; titleCase: string; clear: string;
-  hintBold: string; hintItalic: string; hintUnderline: string;
-  word: string;
-}> = {
-  ru: {
-    bold: 'Жирный (**текст**)',
-    italic: 'Курсив (*текст*)',
-    underline: 'Подчеркнутый (<u>текст</u>)',
-    upper: 'ЗАГЛАВНЫЕ (выделить текст)',
-    lower: 'строчные (выделить текст)',
-    titleCase: 'Первая Заглавная (выделить текст)',
-    clear: 'Очистить форматирование',
-    hintBold: 'Жирный',
-    hintItalic: 'Курсив',
-    hintUnderline: 'Подчеркнутый',
-    word: 'текст',
-  },
-  en: {
-    bold: 'Bold (**text**)',
-    italic: 'Italic (*text*)',
-    underline: 'Underline (<u>text</u>)',
-    upper: 'UPPERCASE (select text)',
-    lower: 'lowercase (select text)',
-    titleCase: 'Title Case (select text)',
-    clear: 'Clear formatting',
-    hintBold: 'Bold',
-    hintItalic: 'Italic',
-    hintUnderline: 'Underline',
-    word: 'text',
-  },
-  he: {
-    bold: 'מודגש (**טקסט**)',
-    italic: 'נטוי (*טקסט*)',
-    underline: 'קו תחתון (<u>טקסט</u>)',
-    upper: 'אותיות גדולות (בחר טקסט)',
-    lower: 'אותיות קטנות (בחר טקסט)',
-    titleCase: 'אות ראשונה גדולה (בחר טקסט)',
-    clear: 'נקה עיצוב',
-    hintBold: 'מודגש',
-    hintItalic: 'נטוי',
-    hintUnderline: 'קו תחתון',
-    word: 'טקסט',
-  },
-  ar: {
-    bold: 'غامق (**نص**)',
-    italic: 'مائل (*نص*)',
-    underline: 'تسطير (<u>نص</u>)',
-    upper: 'أحرف كبيرة (حدد النص)',
-    lower: 'أحرف صغيرة (حدد النص)',
-    titleCase: 'الحرف الأول كبير (حدد النص)',
-    clear: 'مسح التنسيق',
-    hintBold: 'غامق',
-    hintItalic: 'مائل',
-    hintUnderline: 'تسطير',
-    word: 'نص',
-  },
+const DEFAULT_LABELS: Record<string, string> = {
+  "storeSettings.richTextToolbar": "Форматирование текста",
+  "storeSettings.richTextHeading": "Подзаголовок",
+  "storeSettings.richTextBold": "Жирный",
+  "storeSettings.richTextItalic": "Курсив",
+  "storeSettings.richTextUnderline": "Подчёркнутый",
+  "storeSettings.richTextBulletList": "Маркированный список",
+  "storeSettings.richTextNumberedList": "Нумерованный список",
+  "storeSettings.richTextAlignLeft": "По левому краю",
+  "storeSettings.richTextAlignCenter": "По центру",
+  "storeSettings.richTextAlignRight": "По правому краю",
+  "storeSettings.richTextColor": "Цвет текста",
+  "storeSettings.richTextLink": "Вставить ссылку",
+  "storeSettings.richTextUnlink": "Удалить ссылку",
+  "storeSettings.richTextClear": "Очистить форматирование",
+  "actions.save": "Сохранить",
+  "actions.cancel": "Отмена",
 };
 
-export function RichTextEditor({ value, onChange, placeholder, className }: RichTextEditorProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [selection, setSelection] = useState({ start: 0, end: 0 });
-  const { currentLanguage } = useLanguage();
-  const t = editorI18n[currentLanguage] || editorI18n.ru;
+const TEXT_COLORS = [
+  { label: "default", value: "#1f2937" },
+  { label: "muted", value: "#6b7280" },
+  { label: "orange", value: "#ea580c" },
+  { label: "red", value: "#dc2626" },
+  { label: "green", value: "#16a34a" },
+  { label: "blue", value: "#2563eb" },
+];
 
-  const updateSelection = useCallback(() => {
-    if (textareaRef.current) {
-      setSelection({
-        start: textareaRef.current.selectionStart,
-        end: textareaRef.current.selectionEnd
-      });
+function plainTextToHtml(text: string): string {
+  if (!text) return "";
+  if (containsHtmlMarkup(text)) return sanitizeRichText(text);
+  return text
+    .split(/\n{2,}/)
+    .map((para) => `<p>${para.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+export function RichTextEditor({
+  value,
+  onChange,
+  placeholder,
+  isRTL = false,
+  className = "",
+  adminT,
+}: RichTextEditorProps) {
+  const tLabel = (key: string) => (adminT ? adminT(key) : DEFAULT_LABELS[key] || key);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const lastEmittedRef = useRef<string>(value || "");
+  const savedRangeRef = useRef<Range | null>(null);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [isEmpty, setIsEmpty] = useState(!value || value.replace(/<[^>]*>/g, "").trim() === "");
+
+  // Sync external value changes (e.g. language switch or form reset) without breaking cursor position
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    if (value === lastEmittedRef.current) return;
+    const html = plainTextToHtml(value || "");
+    el.innerHTML = html;
+    lastEmittedRef.current = value || "";
+    setIsEmpty(el.textContent?.trim() === "");
+  }, [value]);
+
+  const emitChange = () => {
+    const el = editorRef.current;
+    if (!el) return;
+    const raw = el.innerHTML;
+    const text = el.textContent?.trim() || "";
+    setIsEmpty(text === "");
+    const next = text === "" ? "" : sanitizeRichText(raw);
+    lastEmittedRef.current = next;
+    onChange(next);
+  };
+
+  const exec = (command: string, commandValue?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false, commandValue);
+    emitChange();
+  };
+
+  const toggleHeading = () => {
+    editorRef.current?.focus();
+    const block = (document.queryCommandValue("formatBlock") || "").toLowerCase();
+    document.execCommand("formatBlock", false, block === "h3" ? "p" : "h3");
+    emitChange();
+  };
+
+  const openLinkPopover = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
     }
-  }, []);
+    setShowColorPicker(false);
+    setShowLinkInput((prev) => !prev);
+  };
 
-  const insertFormatting = useCallback((prefix: string, suffix: string = '') => {
-    if (!textareaRef.current) return;
-
-    const textarea = textareaRef.current;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = value.substring(start, end);
-    
-    let newText: string;
-    let newCursorPos: number;
-    
-    if (selectedText) {
-      newText = value.substring(0, start) + prefix + selectedText + suffix + value.substring(end);
-      newCursorPos = start + prefix.length + selectedText.length + suffix.length;
-    } else {
-      newText = value.substring(0, start) + prefix + suffix + value.substring(start);
-      newCursorPos = start + prefix.length;
+  const applyLink = () => {
+    const trimmed = linkUrl.trim();
+    if (!trimmed) {
+      setShowLinkInput(false);
+      return;
     }
-    
-    onChange(newText);
-    
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(newCursorPos, newCursorPos);
-    }, 0);
-  }, [value, onChange]);
+    const normalized =
+      /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(trimmed) ? trimmed : `https://${trimmed}`;
 
-  const toggleBold = () => insertFormatting('**', '**');
-  const toggleItalic = () => insertFormatting('*', '*');
-  const toggleUnderline = () => insertFormatting('<u>', '</u>');
-  
-  const toggleCase = useCallback((type: 'upper' | 'lower' | 'title') => {
-    if (!textareaRef.current) return;
-
-    const textarea = textareaRef.current;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = value.substring(start, end);
-    
-    if (!selectedText) return;
-    
-    let transformedText: string;
-    switch (type) {
-      case 'upper':
-        transformedText = selectedText.toUpperCase();
-        break;
-      case 'lower':
-        transformedText = selectedText.toLowerCase();
-        break;
-      case 'title':
-        transformedText = selectedText.toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
-        break;
-      default:
-        return;
+    editorRef.current?.focus();
+    if (savedRangeRef.current) {
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(savedRangeRef.current);
     }
-    
-    const newText = value.substring(0, start) + transformedText + value.substring(end);
-    onChange(newText);
-    
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start, start + transformedText.length);
-    }, 0);
-  }, [value, onChange]);
+    document.execCommand("createLink", false, normalized);
+    setLinkUrl("");
+    setShowLinkInput(false);
+    savedRangeRef.current = null;
+    emitChange();
+  };
 
-  const clearFormatting = useCallback(() => {
-    const cleanText = value
-      .replace(/\*\*(.*?)\*\*/g, '$1')
-      .replace(/\*(.*?)\*/g, '$1')
-      .replace(/<u>(.*?)<\/u>/g, '$1');
-    
-    onChange(cleanText);
-  }, [value, onChange]);
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const html = e.clipboardData.getData("text/html");
+    const text = e.clipboardData.getData("text/plain");
+    if (html) {
+      const clean = sanitizeRichText(html);
+      document.execCommand("insertHTML", false, clean);
+    } else if (text) {
+      document.execCommand("insertText", false, text);
+    }
+    emitChange();
+  };
+
+  const toolBtnClass =
+    "h-8 w-8 rounded-md flex items-center justify-center text-gray-700 hover:bg-gray-200/80 hover:text-gray-900 transition-colors shrink-0";
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1 p-2 border rounded-md bg-muted/30">
-        <Button
+    <div className={`rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary transition-shadow ${className}`}>
+      {/* Toolbar */}
+      <div
+        className="flex flex-wrap items-center gap-1 p-1.5 bg-gray-50 border-b border-gray-200"
+        role="toolbar"
+        aria-label={tLabel("storeSettings.richTextToolbar")}
+      >
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={toggleBold}
-          className="h-8 w-8 p-0"
-          title={t.bold}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={toggleHeading}
+          title={tLabel("storeSettings.richTextHeading")}
+          aria-label={tLabel("storeSettings.richTextHeading")}
+        >
+          <Heading3 className="h-4 w-4" />
+        </button>
+
+        <div className="w-px h-5 bg-gray-200 mx-0.5" />
+
+        <button
+          type="button"
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("bold")}
+          title={tLabel("storeSettings.richTextBold")}
+          aria-label={tLabel("storeSettings.richTextBold")}
         >
           <Bold className="h-4 w-4" />
-        </Button>
-        
-        <Button
+        </button>
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={toggleItalic}
-          className="h-8 w-8 p-0"
-          title={t.italic}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("italic")}
+          title={tLabel("storeSettings.richTextItalic")}
+          aria-label={tLabel("storeSettings.richTextItalic")}
         >
           <Italic className="h-4 w-4" />
-        </Button>
-        
-        <Button
+        </button>
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={toggleUnderline}
-          className="h-8 w-8 p-0"
-          title={t.underline}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("underline")}
+          title={tLabel("storeSettings.richTextUnderline")}
+          aria-label={tLabel("storeSettings.richTextUnderline")}
         >
           <Underline className="h-4 w-4" />
-        </Button>
-        
-        <div className="w-px h-6 bg-border mx-1 self-center" />
-        
-        <Button
+        </button>
+
+        <div className="w-px h-5 bg-gray-200 mx-0.5" />
+
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => toggleCase('upper')}
-          className="h-8 px-2 text-xs font-bold"
-          title={t.upper}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("insertUnorderedList")}
+          title={tLabel("storeSettings.richTextBulletList")}
+          aria-label={tLabel("storeSettings.richTextBulletList")}
         >
-          АБ
-        </Button>
-        
-        <Button
+          <List className="h-4 w-4" />
+        </button>
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => toggleCase('lower')}
-          className="h-8 px-2 text-xs"
-          title={t.lower}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("insertOrderedList")}
+          title={tLabel("storeSettings.richTextNumberedList")}
+          aria-label={tLabel("storeSettings.richTextNumberedList")}
         >
-          аб
-        </Button>
-        
-        <Button
+          <ListOrdered className="h-4 w-4" />
+        </button>
+
+        <div className="w-px h-5 bg-gray-200 mx-0.5" />
+
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => toggleCase('title')}
-          className="h-8 px-2 text-xs"
-          title={t.titleCase}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("justifyLeft")}
+          title={tLabel("storeSettings.richTextAlignLeft")}
+          aria-label={tLabel("storeSettings.richTextAlignLeft")}
         >
-          <Type className="h-4 w-4" />
-        </Button>
-        
-        <div className="w-px h-6 bg-border mx-1 self-center" />
-        
-        <Button
+          <AlignLeft className="h-4 w-4" />
+        </button>
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          onClick={clearFormatting}
-          className="h-8 w-8 p-0"
-          title={t.clear}
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("justifyCenter")}
+          title={tLabel("storeSettings.richTextAlignCenter")}
+          aria-label={tLabel("storeSettings.richTextAlignCenter")}
         >
-          <RotateCcw className="h-4 w-4" />
-        </Button>
+          <AlignCenter className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("justifyRight")}
+          title={tLabel("storeSettings.richTextAlignRight")}
+          aria-label={tLabel("storeSettings.richTextAlignRight")}
+        >
+          <AlignRight className="h-4 w-4" />
+        </button>
+
+        <div className="w-px h-5 bg-gray-200 mx-0.5" />
+
+        {/* Text color dropdown */}
+        <div className="relative">
+          <button
+            type="button"
+            className={toolBtnClass}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setShowLinkInput(false);
+              setShowColorPicker((prev) => !prev);
+            }}
+            title={tLabel("storeSettings.richTextColor")}
+            aria-label={tLabel("storeSettings.richTextColor")}
+          >
+            <Palette className="h-4 w-4" />
+          </button>
+          {showColorPicker && (
+            <div className="absolute top-9 start-0 z-20 flex items-center gap-1.5 p-2 rounded-lg bg-white border border-gray-200 shadow-lg">
+              {TEXT_COLORS.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    exec("foreColor", c.value);
+                    setShowColorPicker(false);
+                  }}
+                  className="w-6 h-6 rounded-full border border-gray-300 hover:scale-110 transition-transform"
+                  style={{ backgroundColor: c.value }}
+                  aria-label={c.value}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Link buttons */}
+        <button
+          type="button"
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={openLinkPopover}
+          title={tLabel("storeSettings.richTextLink")}
+          aria-label={tLabel("storeSettings.richTextLink")}
+        >
+          <Link2 className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("unlink")}
+          title={tLabel("storeSettings.richTextUnlink")}
+          aria-label={tLabel("storeSettings.richTextUnlink")}
+        >
+          <Unlink className="h-4 w-4" />
+        </button>
+
+        <div className="w-px h-5 bg-gray-200 mx-0.5" />
+
+        <button
+          type="button"
+          className={toolBtnClass}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => exec("removeFormat")}
+          title={tLabel("storeSettings.richTextClear")}
+          aria-label={tLabel("storeSettings.richTextClear")}
+        >
+          <RemoveFormatting className="h-4 w-4" />
+        </button>
       </div>
-      
-      <Textarea
-        ref={textareaRef}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onSelect={updateSelection}
-        onKeyUp={updateSelection}
-        onClick={updateSelection}
-        placeholder={placeholder}
-        className={cn("min-h-[120px] font-mono text-sm", className)}
-      />
-      
-      <div className="text-xs text-muted-foreground space-y-1">
-        <div><strong>{t.hintBold}:</strong> **{t.word}** → <strong>{t.word}</strong></div>
-        <div><strong>{t.hintItalic}:</strong> *{t.word}* → <em>{t.word}</em></div>
-        <div><strong>{t.hintUnderline}:</strong> &lt;u&gt;{t.word}&lt;/u&gt; → <u>{t.word}</u></div>
+
+      {/* Inline link URL bar */}
+      {showLinkInput && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50/70 border-b border-blue-100">
+          <input
+            type="url"
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                applyLink();
+              } else if (e.key === "Escape") {
+                setShowLinkInput(false);
+              }
+            }}
+            placeholder="https://example.com"
+            className="flex-1 h-8 px-2.5 text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+            dir="ltr"
+          />
+          <button
+            type="button"
+            onClick={applyLink}
+            className="h-8 px-3 text-xs font-medium rounded-md bg-primary text-white hover:opacity-90"
+          >
+            {tLabel("actions.save")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowLinkInput(false)}
+            className="h-8 px-2.5 text-xs font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+          >
+            {tLabel("actions.cancel")}
+          </button>
+        </div>
+      )}
+
+      {/* Editable content area */}
+      <div className="relative">
+        {isEmpty && placeholder && (
+          <div
+            className={`pointer-events-none absolute top-3 ${isRTL ? "right-3.5 text-right" : "left-3.5 text-left"} text-sm text-gray-400 select-none`}
+          >
+            {placeholder}
+          </div>
+        )}
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          dir={isRTL ? "rtl" : "ltr"}
+          onInput={emitChange}
+          onBlur={emitChange}
+          onPaste={handlePaste}
+          data-testid="about-us-rich-editor"
+          className={`min-h-[150px] max-h-[380px] overflow-y-auto px-3.5 py-3 text-sm text-gray-800 focus:outline-none leading-relaxed
+            [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2
+            [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:my-2
+            [&_p]:my-1.5
+            [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
+            [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
+            [&_li]:my-0.5
+            [&_a]:text-primary [&_a]:underline`}
+        />
       </div>
     </div>
   );

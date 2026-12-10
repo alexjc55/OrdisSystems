@@ -721,7 +721,21 @@
     "aboutUsAddPhotos": "הוסף תמונות",
     "aboutUsPhotoUploaded": "התמונה הועלתה",
     "aboutUsPhotoUploadError": "שגיאה בהעלאת התמונה",
-    "aboutUsPhotoTooLarge": "הקובץ גדול מדי (מקסימום 5MB)"
+    "aboutUsPhotoTooLarge": "הקובץ גדול מדי (מקסימום 5MB)",
+    "richTextToolbar": "סרגל עיצוב טקסט",
+    "richTextHeading": "כותרת משנה",
+    "richTextBold": "מודגש",
+    "richTextItalic": "נטוי",
+    "richTextUnderline": "קו תחתון",
+    "richTextBulletList": "רשימת תבליטים",
+    "richTextNumberedList": "רשימה ממוספרת",
+    "richTextAlignLeft": "יישור לשמאל",
+    "richTextAlignCenter": "יישור למרכז",
+    "richTextAlignRight": "יישור לימין",
+    "richTextColor": "צבע טקסט",
+    "richTextLink": "הוסף קישור",
+    "richTextUnlink": "הסר קישור",
+    "richTextClear": "נקה עיצוב"
   },
   "systemSettings": {
     "canManageProducts": "ניהול מוצרים",

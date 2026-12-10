@@ -784,7 +784,21 @@
     "aboutUsAddPhotos": "Add photos",
     "aboutUsPhotoUploaded": "Photo uploaded",
     "aboutUsPhotoUploadError": "Failed to upload photo",
-    "aboutUsPhotoTooLarge": "File is too large (max 5 MB)"
+    "aboutUsPhotoTooLarge": "File is too large (max 5 MB)",
+    "richTextToolbar": "Text formatting toolbar",
+    "richTextHeading": "Subheading",
+    "richTextBold": "Bold",
+    "richTextItalic": "Italic",
+    "richTextUnderline": "Underline",
+    "richTextBulletList": "Bullet list",
+    "richTextNumberedList": "Numbered list",
+    "richTextAlignLeft": "Align left",
+    "richTextAlignCenter": "Align center",
+    "richTextAlignRight": "Align right",
+    "richTextColor": "Text color",
+    "richTextLink": "Insert link",
+    "richTextUnlink": "Remove link",
+    "richTextClear": "Clear formatting"
   },
   "themes": {
     "title": "Theme Management",

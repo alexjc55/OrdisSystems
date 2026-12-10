@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
@@ -164,12 +164,12 @@ export function AboutUsSettingsCard({
             <FormItem>
               <FormLabel className="text-sm">{adminT("storeSettings.aboutText")}</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder={adminT("storeSettings.aboutTextPlaceholder")}
-                  rows={5}
-                  {...field}
+                <RichTextEditor
                   value={field.value || ""}
-                  className="text-sm resize-y"
+                  onChange={field.onChange}
+                  placeholder={adminT("storeSettings.aboutTextPlaceholder")}
+                  isRTL={isRTL}
+                  adminT={adminT}
                 />
               </FormControl>
               <FormMessage className="text-xs" />

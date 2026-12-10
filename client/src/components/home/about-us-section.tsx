@@ -3,6 +3,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Pagination } from "swiper/modules";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getMultilingualValue } from "@/components/ui/multilingual-store-settings";
+import { containsHtmlMarkup, hasRichTextContent, sanitizeRichText } from "@/lib/sanitize-rich-text";
 import type { Language } from "@/lib/i18n";
 
 import "swiper/css";
@@ -52,12 +53,15 @@ export const AboutUsSection = memo(function AboutUsSection({
   const isRTL = lang === "he" || lang === "ar";
 
   const title = getMultilingualValue(storeSettings, "aboutTitle", lang).trim();
-  const text = getLocalizedAboutText(storeSettings, lang);
+  const rawText = getLocalizedAboutText(storeSettings, lang);
+  const textHasContent = hasRichTextContent(rawText);
+  const isRichHtml = textHasContent && containsHtmlMarkup(rawText);
+  const safeHtml = isRichHtml ? sanitizeRichText(rawText) : "";
   const photos: string[] = Array.isArray(storeSettings.aboutUsPhotos)
     ? storeSettings.aboutUsPhotos.filter((u: unknown): u is string => typeof u === "string" && u.trim() !== "")
     : [];
 
-  if (!title && !text && photos.length === 0) {
+  if (!title && !textHasContent && photos.length === 0) {
     return null;
   }
 
@@ -68,7 +72,7 @@ export const AboutUsSection = memo(function AboutUsSection({
   const fallbackAlt =
     title || (lang === "en" ? "About us" : lang === "he" ? "אודותינו" : lang === "ar" ? "من نحن" : "О нас");
 
-  const hasText = Boolean(title || text);
+  const hasText = Boolean(title || textHasContent);
   const prevBtnClass = `about-swiper-prev-${uniqueId}`;
   const nextBtnClass = `about-swiper-next-${uniqueId}`;
   const paginationClass = `about-swiper-pag-${uniqueId}`;
@@ -95,14 +99,32 @@ export const AboutUsSection = memo(function AboutUsSection({
                 {title}
               </h2>
             )}
-            {text && (
-              <div
-                className={`text-gray-600 text-base sm:text-[17px] leading-relaxed whitespace-pre-line ${
-                  isRTL ? "text-right" : "text-left"
-                }`}
-              >
-                {text}
-              </div>
+            {textHasContent && (
+              isRichHtml ? (
+                <div
+                  className={`text-gray-600 text-base sm:text-[17px] leading-relaxed
+                    [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-4 [&_h2]:mb-2
+                    [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-gray-900 [&_h3]:mt-3 [&_h3]:mb-1.5
+                    [&_p]:my-2
+                    [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
+                    [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
+                    [&_li]:my-1
+                    [&_strong]:font-semibold [&_strong]:text-gray-900
+                    [&_b]:font-semibold [&_b]:text-gray-900
+                    [&_a]:text-primary [&_a]:underline [&_a]:hover:opacity-80 ${
+                      isRTL ? "text-right" : "text-left"
+                    }`}
+                  dangerouslySetInnerHTML={{ __html: safeHtml }}
+                />
+              ) : (
+                <div
+                  className={`text-gray-600 text-base sm:text-[17px] leading-relaxed whitespace-pre-line ${
+                    isRTL ? "text-right" : "text-left"
+                  }`}
+                >
+                  {rawText}
+                </div>
+              )
             )}
           </div>
         )}
