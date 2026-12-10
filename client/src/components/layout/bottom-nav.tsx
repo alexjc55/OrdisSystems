@@ -166,7 +166,7 @@ export function BottomNav() {
 
   const languageList = Object.entries(languages).map(([code, info]) => ({
     code: code as 'ru' | 'en' | 'he' | 'ar',
-    name: (info as any).name,
+    name: (info as any).nativeName || (info as any).name,
   }));
 
   const renderQuickButtons = () => {
@@ -217,23 +217,8 @@ export function BottomNav() {
           dir={isRTL ? 'rtl' : 'ltr'}
           className="fixed inset-x-0 top-0 bottom-[60px] z-[56] bg-white md:hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
-          {/* Sticky top bar of fullscreen menu */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200/80 bg-white shrink-0">
-            <span className="text-lg font-bold text-gray-900 truncate">
-              {isOnAdminArea ? adminT('dashboard.title') : t("navigation.menu")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsMenuOpen(false)}
-              className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors shrink-0"
-              aria-label="Close menu"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
           {/* Scrollable fullscreen body */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+          <div className="flex-1 overflow-y-auto px-4 pt-5 pb-4 space-y-4">
             {isOnAdminArea ? (() => {
               const adminPrimary = [
                 { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products') },
