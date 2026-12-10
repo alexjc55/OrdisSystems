@@ -1,12 +1,20 @@
 // Isolated Chromium interaction coverage for:
 // 1. Saving homepage block order in the active theme and rendering the same order on Home
 // 2. Cancelling unsaved theme edits without changing the live storefront
-// 3. About Us section with 0, 1, and 2+ photos across LTR (ru/en) and RTL (he/ar)
+// 3. Activating another theme applies its block order and showAboutUs flag without clearing About Us content/photos
+// 4. About Us section with 0, 1, and 2+ photos across LTR (ru/en) and RTL (he/ar)
 // Run: npm run test:home-blocks
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { buildActivatedThemeVisualSettings } from "../server/utils/theme-activation";
 import { launchChromium } from "./helpers/chromium-session";
-import { createHomeBlocksHarness, FIXTURE_PHOTOS } from "./helpers/home-blocks-harness";
+import {
+  ACTIVE_THEME_ID,
+  createHomeBlocksHarness,
+  FIXTURE_PHOTOS,
+  SECOND_THEME_BLOCK_ORDER,
+  SECOND_THEME_ID,
+} from "./helpers/home-blocks-harness";
 
 const SKIP = process.env.HOME_BLOCKS_BROWSER_TESTS !== "1";
 
@@ -165,6 +173,157 @@ test(
         } finally {
           await homeAfter.close();
         }
+      });
+
+      await t.test("activating a second theme applies its block order and showAboutUs flag while preserving About Us content and photos", async () => {
+        const savedAboutUs = {
+          aboutTitle: "Семейная пекарня",
+          aboutTitleEn: "Family Bakery",
+          aboutTitleHe: "מאפייה משפחתית",
+          aboutTitleAr: "مخبز عائلي",
+          aboutTextRu: "Печём свежий хлеб и пироги по семейным рецептам.",
+          aboutTextEn: "Baking fresh bread and pies from family recipes.",
+          aboutTextHe: "אופים לחם ועוגות טריות לפי מתכונים משפחתיים.",
+          aboutTextAr: "نخبز الخبز والفطائر الطازجة بوصفات عائلية.",
+          aboutUsPhotos: [...FIXTURE_PHOTOS],
+        };
+
+        harness.reset("ru", savedAboutUs);
+
+        // Verify server activation helper syncs layout/visibility fields and never includes About Us content keys
+        const secondTheme = harness.state.themes.find((theme) => theme.id === SECOND_THEME_ID);
+        assert.ok(secondTheme, "second fixture theme must exist");
+        const activationVisualPatch = buildActivatedThemeVisualSettings(secondTheme);
+        assert.equal(activationVisualPatch.showAboutUs, true);
+        assert.deepEqual(activationVisualPatch.homeBlockOrder, SECOND_THEME_BLOCK_ORDER);
+        for (const key of Object.keys(savedAboutUs)) {
+          assert.equal(key in activationVisualPatch, false, `activation visual sync must not overwrite ${key}`);
+        }
+
+        const assertSavedAboutUsIntact = (stage: string) => {
+          for (const [key, expected] of Object.entries(savedAboutUs)) {
+            assert.deepEqual(
+              harness.state.settings[key],
+              expected,
+              `${stage}: store settings ${key} must remain untouched`
+            );
+          }
+        };
+
+        // 1. Before switching themes, Theme 1 is active: showAboutUs is false and legacy bottom order is rendered
+        const homeBefore = await browser!.page(harness.origin);
+        try {
+          await homeBefore.navigate("/?view=home&lang=ru");
+          await homeBefore.wait("window.fixtureReady && document.querySelectorAll('[data-home-block]').length === 4");
+          const beforeOrder = (await homeBefore.evaluate(
+            "[...document.querySelectorAll('[data-home-block]')].map(el => el.getAttribute('data-home-block'))"
+          )) as string[];
+          assert.deepEqual(beforeOrder, [
+            "categories",
+            "special_offers",
+            "info_blocks",
+            "bottom_banners",
+          ]);
+        } finally {
+          await homeBefore.close();
+        }
+
+        // 2. Activate Theme 2 in ThemeManager (has showAboutUs: true and SECOND_THEME_BLOCK_ORDER)
+        const adminPage = await browser!.page(harness.origin);
+        try {
+          await adminPage.navigate("/?view=theme-manager&lang=ru");
+          await adminPage.wait(
+            `window.fixtureReady && !!document.querySelector('[data-testid="theme-activate-${SECOND_THEME_ID}"]')`
+          );
+
+          await adminPage.evaluate(`(() => {
+            const btn = document.querySelector('[data-testid="theme-activate-${SECOND_THEME_ID}"]');
+            if (!btn) throw new Error('Activate button for second theme not found');
+            btn.click();
+          })()`);
+
+          await adminPage.wait(() => harness.themeActivations.length === 1);
+          assert.equal(harness.themeActivations[0], SECOND_THEME_ID);
+          // After refetch, Theme 2 is active and Theme 1 now shows the activate button
+          await adminPage.wait(
+            `!!document.querySelector('[data-testid="theme-activate-${ACTIVE_THEME_ID}"]') && !document.querySelector('[data-testid="theme-activate-${SECOND_THEME_ID}"]')`
+          );
+        } finally {
+          await adminPage.close();
+        }
+
+        assertSavedAboutUsIntact("after activating Theme 2");
+
+        // 3. Home storefront now renders Theme 2's block order and displays the preserved About Us text and photos
+        const homeAfterSecond = await browser!.page(harness.origin);
+        try {
+          await homeAfterSecond.navigate("/?view=home&lang=ru");
+          await homeAfterSecond.wait("window.fixtureReady && document.querySelectorAll('[data-home-block]').length === 5");
+          const secondOrder = (await homeAfterSecond.evaluate(
+            "[...document.querySelectorAll('[data-home-block]')].map(el => el.getAttribute('data-home-block'))"
+          )) as string[];
+          assert.deepEqual(secondOrder, SECOND_THEME_BLOCK_ORDER);
+
+          const renderedHeading = await homeAfterSecond.evaluate(
+            "document.querySelector('[data-home-block=\"about_us\"] h2')?.textContent?.trim()"
+          );
+          const renderedBody = await homeAfterSecond.evaluate(
+            "document.querySelector('[data-home-block=\"about_us\"]')?.textContent || ''"
+          );
+          const renderedPhotos = (await homeAfterSecond.evaluate(
+            "[...document.querySelectorAll('[data-home-block=\"about_us\"] img')].map(img => img.getAttribute('src'))"
+          )) as string[];
+
+          assert.equal(renderedHeading, savedAboutUs.aboutTitle);
+          assert.ok(String(renderedBody).includes(savedAboutUs.aboutTextRu), "About Us body text must remain intact");
+          assert.deepEqual(renderedPhotos, savedAboutUs.aboutUsPhotos);
+        } finally {
+          await homeAfterSecond.close();
+        }
+
+        // 4. Switch back to Theme 1 (showAboutUs: false, legacy bottom order) and verify About Us data is still preserved
+        const adminPageBack = await browser!.page(harness.origin);
+        try {
+          await adminPageBack.navigate("/?view=theme-manager&lang=ru");
+          await adminPageBack.wait(
+            `window.fixtureReady && !!document.querySelector('[data-testid="theme-activate-${ACTIVE_THEME_ID}"]')`
+          );
+
+          await adminPageBack.evaluate(`(() => {
+            const btn = document.querySelector('[data-testid="theme-activate-${ACTIVE_THEME_ID}"]');
+            if (!btn) throw new Error('Activate button for first theme not found');
+            btn.click();
+          })()`);
+
+          await adminPageBack.wait(() => harness.themeActivations.length === 2);
+          assert.equal(harness.themeActivations[1], ACTIVE_THEME_ID);
+          await adminPageBack.wait(
+            `!!document.querySelector('[data-testid="theme-activate-${SECOND_THEME_ID}"]') && !document.querySelector('[data-testid="theme-activate-${ACTIVE_THEME_ID}"]')`
+          );
+        } finally {
+          await adminPageBack.close();
+        }
+
+        assertSavedAboutUsIntact("after switching back to Theme 1");
+
+        const homeAfterFirst = await browser!.page(harness.origin);
+        try {
+          await homeAfterFirst.navigate("/?view=home&lang=ru");
+          await homeAfterFirst.wait("window.fixtureReady && document.querySelectorAll('[data-home-block]').length === 4");
+          const restoredOrder = (await homeAfterFirst.evaluate(
+            "[...document.querySelectorAll('[data-home-block]')].map(el => el.getAttribute('data-home-block'))"
+          )) as string[];
+          assert.deepEqual(restoredOrder, [
+            "categories",
+            "special_offers",
+            "info_blocks",
+            "bottom_banners",
+          ]);
+        } finally {
+          await homeAfterFirst.close();
+        }
+
+        assert.deepEqual(harness.unexpectedRequests, [], "no unexpected requests during theme switching");
       });
 
       await t.test("About Us renders cleanly with 0, 1, and 3 photos in LTR and RTL (he/ar)", async () => {

@@ -2163,6 +2163,7 @@ export default function ThemeManager() {
                     className="btn-primary"
                     onClick={() => activateThemeMutation.mutate(theme.id)}
                     disabled={activateThemeMutation.isPending}
+                    data-testid={`theme-activate-${theme.id}`}
                     title={adminT('themes.activateTheme')}
                   >
                     <Paintbrush className="h-4 w-4" />

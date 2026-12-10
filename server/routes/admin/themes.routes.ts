@@ -8,6 +8,7 @@ import { sanitizeHomeBlockOrder, deriveInfoBlocksPosition } from "@shared/home-b
 import { z } from "zod";
 import { deleteUploadFile, extractThemeImageUrls } from "../../utils/delete-upload-file";
 import { getDefaultLang, checkRequiredName, sendNameRequiredError } from "../../utils/lang-validation";
+import { buildActivatedThemeVisualSettings } from "../../utils/theme-activation";
 
 const router = Router();
 
@@ -358,29 +359,30 @@ router.post('/admin/themes/:id/activate', isAuthenticated, async (req: any, res)
     ];
     await db.execute(sql.raw(`UPDATE store_settings SET ${bottomBannerFields.join(', ')} WHERE id = 1`));
 
+    const visual = buildActivatedThemeVisualSettings(theme);
     const visualFields = [
-      `show_banner_image = ${theme.showBannerImage ?? true}`,
-      `show_title_description = ${theme.showTitleDescription ?? true}`,
-      `show_info_blocks = ${theme.showInfoBlocks ?? true}`,
-      `info_blocks_position = '${theme.infoBlocksPosition || 'top'}'`,
-      `show_special_offers = ${theme.showSpecialOffers ?? true}`,
-      `show_about_us = ${theme.showAboutUs ?? false}`,
-      `home_block_order = ${theme.homeBlockOrder && Array.isArray(theme.homeBlockOrder) && theme.homeBlockOrder.length > 0 ? `'${JSON.stringify(theme.homeBlockOrder).replace(/'/g, "''")}'::jsonb` : 'NULL'}`,
-      `show_category_menu = ${theme.showCategoryMenu ?? true}`,
-      `category_display_style = '${theme.categoryDisplayStyle || 'default'}'`,
-      `product_image_aspect = '${theme.productImageAspect || 'horizontal'}'`,
-      `product_image_click_modal = ${theme.productImageClickModal ?? false}`,
-      `show_whatsapp_chat = ${theme.showWhatsAppChat ?? true}`,
-      `whatsapp_phone_number = '${theme.whatsappPhone || ''}'`,
-      `whatsapp_default_message = '${theme.whatsappMessage || 'Здравствуйте! У меня есть вопрос по заказу.'}'`,
-      `whatsapp_default_message_en = '${theme.whatsappMessageEn || ''}'`,
-      `whatsapp_default_message_he = '${theme.whatsappMessageHe || ''}'`,
-      `whatsapp_default_message_ar = '${theme.whatsappMessageAr || ''}'`,
-      `guest_promo_enabled = ${('guestPromoEnabled' in theme ? theme.guestPromoEnabled : undefined) ?? false}`,
-      `guest_promo_text = '${(('guestPromoText' in theme && typeof theme.guestPromoText === 'string' ? theme.guestPromoText : '') || '').replace(/'/g, "''")}'`,
-      `guest_promo_text_en = '${((theme as any).guestPromoText_en || '').replace(/'/g, "''")}'`,
-      `guest_promo_text_he = '${((theme as any).guestPromoText_he || '').replace(/'/g, "''")}'`,
-      `guest_promo_text_ar = '${((theme as any).guestPromoText_ar || '').replace(/'/g, "''")}'`
+      `show_banner_image = ${visual.showBannerImage}`,
+      `show_title_description = ${visual.showTitleDescription}`,
+      `show_info_blocks = ${visual.showInfoBlocks}`,
+      `info_blocks_position = '${visual.infoBlocksPosition}'`,
+      `show_special_offers = ${visual.showSpecialOffers}`,
+      `show_about_us = ${visual.showAboutUs}`,
+      `home_block_order = ${visual.homeBlockOrder ? `'${JSON.stringify(visual.homeBlockOrder).replace(/'/g, "''")}'::jsonb` : 'NULL'}`,
+      `show_category_menu = ${visual.showCategoryMenu}`,
+      `category_display_style = '${visual.categoryDisplayStyle}'`,
+      `product_image_aspect = '${visual.productImageAspect}'`,
+      `product_image_click_modal = ${visual.productImageClickModal}`,
+      `show_whatsapp_chat = ${visual.showWhatsAppChat}`,
+      `whatsapp_phone_number = '${visual.whatsappPhone}'`,
+      `whatsapp_default_message = '${visual.whatsappMessage}'`,
+      `whatsapp_default_message_en = '${visual.whatsappMessageEn}'`,
+      `whatsapp_default_message_he = '${visual.whatsappMessageHe}'`,
+      `whatsapp_default_message_ar = '${visual.whatsappMessageAr}'`,
+      `guest_promo_enabled = ${visual.guestPromoEnabled}`,
+      `guest_promo_text = '${visual.guestPromoText.replace(/'/g, "''")}'`,
+      `guest_promo_text_en = '${visual.guestPromoText_en.replace(/'/g, "''")}'`,
+      `guest_promo_text_he = '${visual.guestPromoText_he.replace(/'/g, "''")}'`,
+      `guest_promo_text_ar = '${visual.guestPromoText_ar.replace(/'/g, "''")}'`
     ];
     await db.execute(sql.raw(`UPDATE store_settings SET ${visualFields.join(', ')} WHERE id = 1`));
 

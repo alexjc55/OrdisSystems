@@ -2,7 +2,8 @@ import { build } from "esbuild";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { resolve } from "node:path";
-import { deriveInfoBlocksPosition, sanitizeHomeBlockOrder } from "../../shared/home-blocks";
+import { deriveInfoBlocksPosition, sanitizeHomeBlockOrder, type HomeBlockId } from "../../shared/home-blocks";
+import { buildActivatedThemeVisualSettings } from "../../server/utils/theme-activation";
 
 const PHOTO_SVG = (label: string, bg: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="${bg}"/><text x="200" y="155" font-size="36" text-anchor="middle" fill="#ffffff" font-family="sans-serif">${label}</text></svg>`;
@@ -13,8 +14,19 @@ export const FIXTURE_PHOTOS = [
   "/fixture-photo/3.svg",
 ];
 
+export const ACTIVE_THEME_ID = "theme_active_fixture";
+export const SECOND_THEME_ID = "theme_second_fixture";
+export const SECOND_THEME_BLOCK_ORDER: HomeBlockId[] = [
+  "about_us",
+  "bottom_banners",
+  "categories",
+  "special_offers",
+  "info_blocks",
+];
+
 export interface HomeBlocksFixtureState {
   theme: Record<string, any>;
+  themes: Record<string, any>[];
   settings: Record<string, any>;
 }
 
@@ -99,11 +111,12 @@ export async function createHomeBlocksHarness() {
   });
 
   const themeUpdates: Record<string, any>[] = [];
+  const themeActivations: string[] = [];
   const unexpectedRequests: string[] = [];
 
   const createDefaultState = (language = "ru"): HomeBlocksFixtureState => {
     const theme = {
-      id: "theme_active_fixture",
+      id: ACTIVE_THEME_ID,
       name: "Основная тема",
       nameEn: "Default Theme",
       nameHe: "ערכת נושא ראשית",
@@ -168,6 +181,24 @@ export async function createHomeBlocksHarness() {
       bottomBanner2Url: FIXTURE_PHOTOS[1],
     };
 
+    const secondTheme = {
+      ...theme,
+      id: SECOND_THEME_ID,
+      name: "Вторая тема",
+      nameEn: "Second Theme",
+      nameHe: "ערכת נושא שנייה",
+      nameAr: "السمة الثانية",
+      description: "Second fixture theme",
+      isActive: false,
+      primaryColor: "hsl(160, 84%, 39%)",
+      primaryDarkColor: "hsl(161, 94%, 30%)",
+      primaryLightColor: "hsl(152, 81%, 96%)",
+      accentColor: "hsl(160, 84%, 39%)",
+      showAboutUs: true,
+      homeBlockOrder: [...SECOND_THEME_BLOCK_ORDER],
+      infoBlocksPosition: deriveInfoBlocksPosition(SECOND_THEME_BLOCK_ORDER),
+    };
+
     const settings = {
       id: 1,
       storeName: "Fixture Store",
@@ -208,7 +239,7 @@ export async function createHomeBlocksHarness() {
       aboutUsPhotos: [] as string[],
     };
 
-    return { theme, settings };
+    return { theme, themes: [theme, secondTheme], settings };
   };
 
   let state = createDefaultState("ru");
@@ -271,48 +302,81 @@ export async function createHomeBlocksHarness() {
         res.end(PHOTO_SVG(`Photo ${idx}`, colors[idx]));
         return;
       }
-      if (req.method === "GET" && pathname === "/favicon.ico") {
+      if (req.method === "GET" && (pathname === "/favicon.ico" || pathname === "/sw.js")) {
         res.writeHead(204);
         res.end();
         return;
       }
 
       res.setHeader("content-type", "application/json");
+      const activateMatch = req.method === "POST" ? pathname.match(/^\/api\/admin\/themes\/([^/]+)\/activate$/) : null;
       if (req.method === "GET" && pathname === "/api/settings") {
         res.end(JSON.stringify(state.settings));
       } else if (req.method === "GET" && (pathname === "/api/themes" || pathname === "/api/admin/themes")) {
-        res.end(JSON.stringify([state.theme]));
+        res.end(JSON.stringify(state.themes));
       } else if (req.method === "GET" && pathname === "/api/themes/active") {
         res.end(JSON.stringify(state.theme));
+      } else if (activateMatch) {
+        const targetId = decodeURIComponent(activateMatch[1]);
+        const target = state.themes.find((t) => t.id === targetId);
+        if (!target) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ message: "Theme not found" }));
+          return;
+        }
+        state.themes = state.themes.map((t) => ({ ...t, isActive: t.id === targetId }));
+        const activatedTheme = state.themes.find((t) => t.id === targetId)!;
+        state.theme = activatedTheme;
+        themeActivations.push(targetId);
+
+        const visual = buildActivatedThemeVisualSettings(activatedTheme);
+        state.settings = {
+          ...state.settings,
+          ...(activatedTheme.headerStyle ? { headerStyle: activatedTheme.headerStyle } : {}),
+          showBottomBanners: activatedTheme.showBottomBanners ?? false,
+          bottomBanner1Url: activatedTheme.bottomBanner1Url || "",
+          bottomBanner2Url: activatedTheme.bottomBanner2Url || "",
+          ...visual,
+        };
+        res.end(JSON.stringify(activatedTheme));
       } else if (req.method === "PUT" && pathname.startsWith("/api/admin/themes/")) {
+        const targetId = decodeURIComponent(pathname.slice("/api/admin/themes/".length));
         let body = "";
         for await (const chunk of req) body += chunk.toString();
         const payload = JSON.parse(body);
         themeUpdates.push(payload);
         const sanitizedOrder = sanitizeHomeBlockOrder(payload.homeBlockOrder);
-        state.theme = {
-          ...state.theme,
+        const idx = state.themes.findIndex((t) => t.id === targetId);
+        const existing = idx >= 0 ? state.themes[idx] : state.theme;
+        const updatedTheme = {
+          ...existing,
           ...payload,
           ...(sanitizedOrder
             ? { homeBlockOrder: sanitizedOrder, infoBlocksPosition: deriveInfoBlocksPosition(sanitizedOrder) }
             : {}),
         };
-        if (state.theme.isActive) {
+        if (idx >= 0) {
+          state.themes[idx] = updatedTheme;
+        }
+        if (updatedTheme.isActive) {
+          state.theme = updatedTheme;
           state.settings = {
             ...state.settings,
-            showAboutUs: state.theme.showAboutUs ?? false,
-            showInfoBlocks: state.theme.showInfoBlocks ?? true,
-            showSpecialOffers: state.theme.showSpecialOffers ?? true,
-            showBottomBanners: state.theme.showBottomBanners ?? false,
-            homeBlockOrder: state.theme.homeBlockOrder ?? null,
-            infoBlocksPosition: state.theme.infoBlocksPosition ?? "top",
+            showAboutUs: updatedTheme.showAboutUs ?? false,
+            showInfoBlocks: updatedTheme.showInfoBlocks ?? true,
+            showSpecialOffers: updatedTheme.showSpecialOffers ?? true,
+            showBottomBanners: updatedTheme.showBottomBanners ?? false,
+            homeBlockOrder: updatedTheme.homeBlockOrder ?? null,
+            infoBlocksPosition: updatedTheme.infoBlocksPosition ?? "top",
           };
         }
-        res.end(JSON.stringify(state.theme));
+        res.end(JSON.stringify(updatedTheme));
       } else if (req.method === "GET" && pathname === "/api/categories") {
         res.end(JSON.stringify(categoriesFixture));
       } else if (req.method === "GET" && pathname === "/api/products") {
         res.end(JSON.stringify(productsFixture));
+      } else if (req.method === "GET" && pathname === "/api/products/volume-discounts") {
+        res.end(JSON.stringify([]));
       } else if (req.method === "GET" && pathname === "/api/config") {
         res.end(JSON.stringify({ branchesEnabled: false, paymentProviders: {} }));
       } else if (req.method === "GET" && pathname === "/api/branches") {
@@ -342,12 +406,14 @@ export async function createHomeBlocksHarness() {
   return {
     origin: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
     themeUpdates,
+    themeActivations,
     unexpectedRequests,
     get state() {
       return state;
     },
     reset(language = "ru", overrides?: Partial<HomeBlocksFixtureState["settings"]>) {
       themeUpdates.length = 0;
+      themeActivations.length = 0;
       unexpectedRequests.length = 0;
       state = createDefaultState(language);
       if (overrides) {
