@@ -83,7 +83,7 @@ export async function launchChromium() {
         initScript?: string;
         delayRequest?: (url: string) => number;
         emptyStylesheetOrigins?: readonly string[];
-        viewport?: { width: number; height: number };
+        viewport?: { width: number; height: number; mobile?: boolean };
       } = {}) {
         const errorOffset = errors.length;
         const { targetId } = await send("Target.createTarget", { url: "about:blank" });
@@ -92,8 +92,17 @@ export async function launchChromium() {
         await send("Runtime.enable", {}, sessionId);
         if (options.viewport) {
           await send("Emulation.setDeviceMetricsOverride", {
-            ...options.viewport, deviceScaleFactor: 1, mobile: false,
+            width: options.viewport.width,
+            height: options.viewport.height,
+            deviceScaleFactor: 1,
+            mobile: options.viewport.mobile ?? false,
           }, sessionId);
+          if (options.viewport.mobile) {
+            await send("Emulation.setTouchEmulationEnabled", {
+              enabled: true,
+              maxTouchPoints: 5,
+            }, sessionId);
+          }
         }
         listeners.set(`${sessionId}:Runtime.exceptionThrown`, params => {
           errors.push(JSON.stringify(params.exceptionDetails));
@@ -169,6 +178,81 @@ export async function launchChromium() {
                 type, ...point, button: "left", clickCount: 1,
               }, sessionId);
             }
+          },
+          async dragPointer(fromSelector: string, toSelector: string, steps = 12) {
+            const coords = await evaluate(`(() => {
+              const fromEl = document.querySelector(${JSON.stringify(fromSelector)});
+              const toEl = document.querySelector(${JSON.stringify(toSelector)});
+              if (!fromEl) throw new Error('Missing drag source: ' + ${JSON.stringify(fromSelector)});
+              if (!toEl) throw new Error('Missing drag target: ' + ${JSON.stringify(toSelector)});
+              fromEl.scrollIntoView({ block: 'center' });
+              const fr = fromEl.getBoundingClientRect();
+              const tr = toEl.getBoundingClientRect();
+              if (!fr.width || !fr.height) throw new Error('Hidden drag source');
+              if (!tr.width || !tr.height) throw new Error('Hidden drag target');
+              return {
+                x1: fr.x + fr.width / 2,
+                y1: fr.y + fr.height / 2,
+                x2: tr.x + tr.width / 2,
+                y2: tr.y + tr.height / 2,
+              };
+            })()`) as { x1: number; y1: number; x2: number; y2: number };
+            await send("Input.dispatchMouseEvent", {
+              type: "mouseMoved", x: coords.x1, y: coords.y1, button: "none",
+            }, sessionId);
+            await send("Input.dispatchMouseEvent", {
+              type: "mousePressed", x: coords.x1, y: coords.y1, button: "left", buttons: 1, clickCount: 1,
+            }, sessionId);
+            for (let i = 1; i <= steps; i++) {
+              const t = i / steps;
+              const x = coords.x1 + (coords.x2 - coords.x1) * t;
+              const y = coords.y1 + (coords.y2 - coords.y1) * t;
+              await send("Input.dispatchMouseEvent", {
+                type: "mouseMoved", x, y, button: "left", buttons: 1,
+              }, sessionId);
+              await new Promise(resolve => setTimeout(resolve, 20));
+            }
+            await send("Input.dispatchMouseEvent", {
+              type: "mouseReleased", x: coords.x2, y: coords.y2, button: "left", buttons: 0, clickCount: 1,
+            }, sessionId);
+          },
+          async dragTouch(fromSelector: string, toSelector: string, holdMs = 220, steps = 12) {
+            const coords = await evaluate(`(() => {
+              const fromEl = document.querySelector(${JSON.stringify(fromSelector)});
+              const toEl = document.querySelector(${JSON.stringify(toSelector)});
+              if (!fromEl) throw new Error('Missing touch drag source: ' + ${JSON.stringify(fromSelector)});
+              if (!toEl) throw new Error('Missing touch drag target: ' + ${JSON.stringify(toSelector)});
+              fromEl.scrollIntoView({ block: 'center' });
+              const fr = fromEl.getBoundingClientRect();
+              const tr = toEl.getBoundingClientRect();
+              if (!fr.width || !fr.height) throw new Error('Hidden touch drag source');
+              if (!tr.width || !tr.height) throw new Error('Hidden touch drag target');
+              return {
+                x1: fr.x + fr.width / 2,
+                y1: fr.y + fr.height / 2,
+                x2: tr.x + tr.width / 2,
+                y2: tr.y + tr.height / 2,
+              };
+            })()`) as { x1: number; y1: number; x2: number; y2: number };
+            await send("Input.dispatchTouchEvent", {
+              type: "touchStart",
+              touchPoints: [{ x: coords.x1, y: coords.y1, id: 1 }],
+            }, sessionId);
+            await new Promise(resolve => setTimeout(resolve, holdMs));
+            for (let i = 1; i <= steps; i++) {
+              const t = i / steps;
+              const x = coords.x1 + (coords.x2 - coords.x1) * t;
+              const y = coords.y1 + (coords.y2 - coords.y1) * t;
+              await send("Input.dispatchTouchEvent", {
+                type: "touchMove",
+                touchPoints: [{ x, y, id: 1 }],
+              }, sessionId);
+              await new Promise(resolve => setTimeout(resolve, 20));
+            }
+            await send("Input.dispatchTouchEvent", {
+              type: "touchEnd",
+              touchPoints: [],
+            }, sessionId);
           },
           // Install a real, server-issued session in an isolated HTTP fixture.
           // Secure TLS transport is supplied by nginx in production, not here.

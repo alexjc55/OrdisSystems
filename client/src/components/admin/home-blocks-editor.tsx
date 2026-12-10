@@ -2,7 +2,7 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -146,6 +146,7 @@ function SortableBlockRow({
         type="button"
         {...attributes}
         {...listeners}
+        style={{ touchAction: "none" }}
         className="cursor-grab active:cursor-grabbing p-1.5 text-gray-400 hover:text-gray-700 rounded-lg touch-none shrink-0"
         aria-label={`${adminT("themes.dragBlock")}: ${title}`}
       >
@@ -223,7 +224,7 @@ export function HomeBlocksEditor({
   isRTL = false,
 }: HomeBlocksEditorProps) {
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
