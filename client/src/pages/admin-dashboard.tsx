@@ -3655,6 +3655,10 @@ export default function AdminDashboard() {
     return urlParams.get('tab') || 'products';
   });
   const [settingsSection, setSettingsSection] = useState<'store' | 'delivery' | 'payments' | 'marketing' | 'system'>('store');
+  const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState<boolean>(() => {
+    const initialTab = new URLSearchParams(window.location.search).get('tab') || 'products';
+    return ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'].includes(initialTab);
+  });
   
   // Set active tab and update URL
   const setActiveTab = useCallback((newTab: string) => {
@@ -5425,101 +5429,154 @@ export default function AdminDashboard() {
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col bg-white border-e border-gray-200/80 py-5 px-3 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
           <nav className="flex flex-col gap-1" aria-label={adminT('dashboard.title')}>
-            {[
-              { id: 'products', visible: hasPermission('canManageProducts'), icon: Package, label: adminT('tabs.products') },
-              { id: 'categories', visible: hasPermission('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
-              {
-                id: 'orders',
-                visible: hasPermission('canManageOrders'),
-                icon: ShoppingCart,
-                label: adminT('tabs.orders'),
-                badge: ordersStatusFilter === 'active' && ordersTotal > 0 ? ordersTotal : undefined,
-              },
-              { id: 'users', visible: hasPermission('canViewUsers'), icon: Users, label: adminT('tabs.users') },
-              { id: 'store-settings', visible: hasPermission('canViewSettings'), icon: Settings, label: adminT('tabs.settings') },
-              { id: 'closed-dates', visible: hasPermission('canViewSettings'), icon: CalendarIcon, label: adminT('tabs.closedDates') },
-              { id: 'notifications', visible: isAdmin, icon: Bell, label: 'Push' },
-              { id: 'settings', visible: hasPermission('canManageSettings'), icon: UserCheck, label: adminT('tabs.permissions') },
-              { id: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), icon: Palette, label: adminT('tabs.themes') },
-              {
-                id: 'coupons',
-                visible: isAdmin,
-                icon: Tag,
-                label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons',
-              },
-              { id: 'branches', visible: isAdmin && branchesEnabled, icon: Building2, label: adminT('tabs.branches') },
-              { id: 'translations', visible: hasPermission('canManageTranslations'), icon: Globe, label: adminT('tabs.translations') },
-            ]
-              .filter((item) => item.visible)
-              .map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                const showSettingsSubmenu = item.id === 'store-settings' && isActive && hasPermission('canManageSettings');
-                const settingsSubItems: Array<{
-                  id: 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
-                  label: string;
-                  dotClass: string;
-                }> = [
-                  { id: 'store', label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
-                  { id: 'delivery', label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
-                  { id: 'payments', label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
-                  { id: 'marketing', label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
-                  { id: 'system', label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
-                ];
-                return (
-                  <div key={item.id} className="flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab(item.id)}
-                      className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
-                        isActive
-                          ? 'bg-primary/10 text-primary font-semibold'
-                          : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
-                      }`}
-                    >
-                      <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
-                      <span className="truncate flex-1 text-start">{item.label}</span>
-                      {item.badge !== undefined && (
-                        <span
-                          className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
-                            isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
+            {(() => {
+              const primaryNavItems = [
+                { id: 'products', visible: hasPermission('canManageProducts'), icon: Package, label: adminT('tabs.products') },
+                { id: 'categories', visible: hasPermission('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
+                {
+                  id: 'orders',
+                  visible: hasPermission('canManageOrders'),
+                  icon: ShoppingCart,
+                  label: adminT('tabs.orders'),
+                  badge: ordersStatusFilter === 'active' && ordersTotal > 0 ? ordersTotal : undefined,
+                },
+                { id: 'users', visible: hasPermission('canViewUsers'), icon: Users, label: adminT('tabs.users') },
+              ].filter((item) => item.visible);
+
+              const settingsGroupTabs = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
+              const isSettingsGroupActive = settingsGroupTabs.includes(activeTab);
+
+              const allSettingsSubItems: Array<{
+                key: string;
+                tab: string;
+                section?: 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
+                visible: boolean;
+                label: string;
+                dotClass?: string;
+                icon?: any;
+              }> = [
+                { key: 'store', tab: 'store-settings', section: 'store', visible: hasPermission('canManageSettings'), label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
+                { key: 'delivery', tab: 'store-settings', section: 'delivery', visible: hasPermission('canManageSettings'), label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
+                { key: 'closed-dates', tab: 'closed-dates', visible: hasPermission('canViewSettings'), label: adminT('tabs.closedDates'), icon: CalendarIcon },
+                { key: 'payments', tab: 'store-settings', section: 'payments', visible: hasPermission('canManageSettings'), label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
+                {
+                  key: 'coupons',
+                  tab: 'coupons',
+                  visible: isAdmin,
+                  label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons',
+                  icon: Tag,
+                },
+                { key: 'marketing', tab: 'store-settings', section: 'marketing', visible: hasPermission('canManageSettings'), label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
+                { key: 'notifications', tab: 'notifications', visible: isAdmin, label: 'Push', icon: Bell },
+                { key: 'themes', tab: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), label: adminT('tabs.themes'), icon: Palette },
+                { key: 'permissions', tab: 'settings', visible: hasPermission('canManageSettings'), label: adminT('tabs.permissions'), icon: UserCheck },
+                { key: 'branches', tab: 'branches', visible: isAdmin && branchesEnabled, label: adminT('tabs.branches'), icon: Building2 },
+                { key: 'translations', tab: 'translations', visible: hasPermission('canManageTranslations'), label: adminT('tabs.translations'), icon: Globe },
+                { key: 'system', tab: 'store-settings', section: 'system', visible: hasPermission('canManageSettings'), label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
+              ];
+              const settingsSubItems = allSettingsSubItems.filter((sub) => sub.visible);
+
+              return (
+                <>
+                  {primaryNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          setIsSettingsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
+                          isActive
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
+                        }`}
+                      >
+                        <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
+                        <span className="truncate flex-1 text-start">{item.label}</span>
+                        {item.badge !== undefined && (
+                          <span
+                            className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                              isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  {settingsSubItems.length > 0 && (
+                    <div className="flex flex-col mt-1 pt-1 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isSettingsGroupActive) {
+                            setIsSettingsMenuOpen((prev) => !prev);
+                          } else {
+                            const firstSub = settingsSubItems[0];
+                            setActiveTab(firstSub.tab);
+                            if (firstSub.section) setSettingsSection(firstSub.section);
+                            setIsSettingsMenuOpen(true);
+                          }
+                        }}
+                        className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
+                          isSettingsGroupActive
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
+                        }`}
+                      >
+                        <Settings className={`w-[18px] h-[18px] shrink-0 ${isSettingsGroupActive ? 'text-primary' : 'text-gray-500'}`} />
+                        <span className="truncate flex-1 text-start">{adminT('tabs.settings')}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                            isSettingsMenuOpen ? 'rotate-180' : ''
+                          } ${isSettingsGroupActive ? 'text-primary' : 'text-gray-400'}`}
+                        />
+                      </button>
+                      {isSettingsMenuOpen && (
+                        <div className="mt-1 ms-4 ps-3 border-s border-gray-200 flex flex-col gap-0.5 mb-1">
+                          {settingsSubItems.map((sub) => {
+                            const SubIcon = sub.icon;
+                            const isSubActive = sub.section
+                              ? activeTab === sub.tab && settingsSection === sub.section
+                              : activeTab === sub.tab;
+                            return (
+                              <button
+                                key={sub.key}
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab(sub.tab);
+                                  if (sub.section) setSettingsSection(sub.section);
+                                  setIsSettingsMenuOpen(true);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className={`w-full flex items-center !justify-start gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                                  isSubActive
+                                    ? 'bg-gray-100 text-gray-900 font-semibold'
+                                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium'
+                                }`}
+                              >
+                                {SubIcon ? (
+                                  <SubIcon className={`w-3.5 h-3.5 shrink-0 ${isSubActive ? 'text-primary' : 'text-gray-400'}`} />
+                                ) : (
+                                  <span className={`w-2 h-2 rounded-full shrink-0 ms-0.5 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
+                                )}
+                                <span className="truncate flex-1 text-start">{sub.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       )}
-                      {item.id === 'store-settings' && hasPermission('canManageSettings') && (
-                        <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${isActive ? 'rotate-180 text-primary' : 'text-gray-400'}`} />
-                      )}
-                    </button>
-                    {showSettingsSubmenu && (
-                      <div className="mt-1 ms-4 ps-3 border-s border-gray-200 flex flex-col gap-0.5 mb-1">
-                        {settingsSubItems.map((sub) => {
-                          const isSubActive = settingsSection === sub.id;
-                          return (
-                            <button
-                              key={sub.id}
-                              type="button"
-                              onClick={() => {
-                                setSettingsSection(sub.id);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className={`w-full flex items-center !justify-start gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
-                                isSubActive
-                                  ? 'bg-gray-100 text-gray-900 font-semibold'
-                                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium'
-                              }`}
-                            >
-                              <span className={`w-2 h-2 rounded-full shrink-0 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
-                              <span className="truncate flex-1 text-start">{sub.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </nav>
         </aside>
 
