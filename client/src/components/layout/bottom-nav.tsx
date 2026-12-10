@@ -445,14 +445,14 @@ export function BottomNav() {
                     <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-150 ${isCategoriesOpen ? 'rotate-180' : ''} text-gray-400`} />
                   </button>
                   {isCategoriesOpen && (
-                    <div className="bg-gray-50/70 border-t border-gray-100 px-3 py-2 flex flex-col gap-1">
+                    <div className="bg-gray-50/70 border-t border-gray-200/75 px-3 py-2 flex flex-col gap-1">
                       <button
                         type="button"
                         onClick={() => navigateCategory('all')}
-                        className={`w-full min-h-[46px] flex items-center !justify-start gap-3 px-3 py-2 rounded-xl text-[15px] border-0 transition-colors ${
+                        className={`w-full min-h-[50px] flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-[17px] border-0 transition-colors ${
                           location.includes('/all-products')
                             ? 'bg-white text-gray-900 font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
-                            : 'text-gray-800 hover:bg-white/70 font-medium'
+                            : 'text-gray-900 hover:bg-white/70 font-medium'
                         }`}
                       >
                         <span
@@ -469,19 +469,19 @@ export function BottomNav() {
                             key={cat.id}
                             type="button"
                             onClick={() => navigateCategory(cat.id)}
-                            className={`w-full min-h-[46px] flex items-center !justify-start gap-3 px-3 py-2 rounded-xl text-[15px] border-0 transition-colors ${
+                            className={`w-full min-h-[50px] flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-[17px] border-0 transition-colors ${
                               catActive
                                 ? 'bg-white text-gray-900 font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
-                                : 'text-gray-700 hover:bg-white/70 font-medium'
+                                : 'text-gray-900 hover:bg-white/70 font-medium'
                             }`}
                           >
                             <span
-                              className="w-2 h-2 rounded-full shrink-0"
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: catActive ? 'var(--color-primary, #ff6600)' : '#cbd5e1' }}
                             />
                             <span className="truncate flex-1 text-start">{catName}</span>
                             {typeof cat.productCount === 'number' && cat.productCount > 0 && (
-                              <span className="text-xs font-semibold text-gray-500 bg-gray-200/70 px-2 py-0.5 rounded-full tabular-nums">
+                              <span className="text-[14px] font-semibold text-gray-700 bg-gray-200/80 px-2.5 py-0.5 rounded-full min-w-[30px] text-center tabular-nums">
                                 {cat.productCount}
                               </span>
                             )}
