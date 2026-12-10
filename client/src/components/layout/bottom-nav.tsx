@@ -275,10 +275,41 @@ export function BottomNav() {
         <div
           ref={menuRef}
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="fixed inset-x-0 top-16 bottom-[60px] z-[49] bg-[#f4f5f7] md:hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed inset-x-0 top-16 bottom-[60px] z-[49] bg-[#f4f5f7] md:hidden flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
+          {/* Decorative themed waves background */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <svg
+              viewBox="0 0 390 220"
+              preserveAspectRatio="none"
+              className="absolute bottom-0 left-0 right-0 w-full h-[210px]"
+            >
+              <path
+                d="M0,110 C95,45 190,175 300,105 C340,80 370,90 390,100 L390,220 L0,220 Z"
+                fill="var(--color-primary, #ff6600)"
+                fillOpacity="0.08"
+              />
+              <path
+                d="M0,150 C110,95 220,200 390,130 L390,220 L0,220 Z"
+                fill="var(--color-primary, #ff6600)"
+                fillOpacity="0.11"
+              />
+            </svg>
+            <svg
+              viewBox="0 0 390 120"
+              preserveAspectRatio="none"
+              className="absolute top-0 left-0 right-0 w-full h-[110px]"
+            >
+              <path
+                d="M0,0 L390,0 L390,48 C290,95 150,15 0,72 Z"
+                fill="var(--color-primary, #ff6600)"
+                fillOpacity="0.055"
+              />
+            </svg>
+          </div>
+
           {/* Scrollable fullscreen body below fixed header */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-5 space-y-4">
+          <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-4 pb-5 space-y-4">
             {isOnAdminArea ? (() => {
               const adminPrimary = [
                 { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products'), badgeClass: 'bg-emerald-100 text-emerald-600' },
@@ -306,7 +337,7 @@ export function BottomNav() {
               ].filter((s) => s.visible);
 
               return (
-                <div className="bg-white rounded-2xl border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden divide-y divide-gray-100">
+                <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden divide-y divide-gray-200/75">
                   {adminPrimary.map((item) => {
                     const Icon = item.icon;
                     const active = isOnAdmin && adminTab === item.id;
@@ -389,7 +420,7 @@ export function BottomNav() {
                 </div>
               );
             })() : (
-              <div className="bg-white rounded-2xl border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden divide-y divide-gray-100">
+              <div className="bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden divide-y divide-gray-200/75">
                 {/* Collapsible Product Categories accordion */}
                 <div>
                   <button
@@ -513,7 +544,7 @@ export function BottomNav() {
                             setIsMenuOpen(false);
                           }}
                           className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl transition-all text-[15px] text-gray-900 border ${
-                            active ? 'font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]' : 'bg-gray-50/80 hover:bg-gray-100 border-transparent font-medium'
+                            active ? 'font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]' : 'bg-gray-50/75 hover:bg-gray-100 border-gray-200/90 font-medium'
                           }`}
                           style={
                             active
@@ -542,20 +573,27 @@ export function BottomNav() {
             {/* Install PWA card on storefront */}
             {!isOnAdminArea && !isInstalled && isMobile && (
               <div
-                className="flex items-center gap-3.5 min-h-[60px] px-4 py-3 rounded-2xl bg-gray-900 text-white shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                className="flex items-center gap-3.5 min-h-[60px] px-3.5 py-3 rounded-2xl border-[1.5px] text-gray-900 shadow-[0_2px_6px_rgba(0,0,0,0.05)] active:scale-[0.99] transition-all cursor-pointer"
+                style={{
+                  background: 'linear-gradient(135deg, color-mix(in srgb, var(--color-primary, #ff6600) 11%, white) 0%, #ffffff 70%)',
+                  borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 40%, white)',
+                }}
                 onClick={() => {
                   installApp();
                   setIsMenuOpen(false);
                 }}
               >
                 <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
                   style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
                 >
                   <Download className="h-[18px] w-[18px]" />
                 </span>
                 <span className="font-semibold text-[15.5px] flex-1 truncate">{t('pwa.installApp')}</span>
-                <ChevronRight className="w-4 h-4 text-gray-400 shrink-0 rtl:rotate-180" />
+                <ChevronRight
+                  className="w-4 h-4 shrink-0 rtl:rotate-180"
+                  style={{ color: 'var(--color-primary, #ff6600)' }}
+                />
               </div>
             )}
 
