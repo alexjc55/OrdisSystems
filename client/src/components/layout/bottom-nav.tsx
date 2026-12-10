@@ -1,11 +1,13 @@
-import { Home, User, ShoppingCart, Menu, X, Utensils, Settings, BarChart3, Download, LogOut, ClipboardList, Package, Tag, Users } from "lucide-react";
+import { Home, User, ShoppingCart, Menu, X, Utensils, Settings, BarChart3, Download, LogOut, ClipboardList, Package, Tag, Users, Layers3, ChevronDown } from "lucide-react";
 import { UTMLink } from "@/components/UTMLink";
 import { useCommonTranslation, useAdminTranslation, useLanguage } from "@/hooks/use-language";
 import { useCartStore } from "@/lib/cart";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useBranch } from "@/hooks/useBranch";
 import { usePWA } from "@/hooks/usePWA";
+import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useRef, useCallback } from "react";
 
 export function BottomNav() {
@@ -16,11 +18,53 @@ export function BottomNav() {
   const { user, logoutMutation } = useAuth();
   const { currentLanguage, changeLanguage, languages } = useLanguage();
   const { storeSettings } = useStoreSettings();
+  const { branchesEnabled } = useBranch();
   const { isInstalled, installApp } = usePWA();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [adminTab, setAdminTab] = useState<string>(() => new URLSearchParams(window.location.search).get('tab') || 'products');
+  const [adminSettingsSection, setAdminSettingsSection] = useState<string>('store');
+  const [isAdminSettingsOpen, setIsAdminSettingsOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const totalItems = items.length;
+
+  const isOnAdmin = location === '/admin' && Boolean(user && (user.role === 'admin' || user.role === 'worker'));
+  const isAdmin = user?.role === 'admin';
+  const isRTL = currentLanguage === 'he' || currentLanguage === 'ar';
+
+  const { data: workerPermissionsData } = useQuery<any>({
+    queryKey: ['/api/admin/worker-permissions'],
+    enabled: isOnAdmin && user?.role === 'worker',
+    staleTime: 60 * 1000,
+  });
+
+  const hasAdminPerm = (perm: string) => {
+    if (isAdmin) return true;
+    if (user?.role !== 'worker') return false;
+    if (perm === 'canManageProducts' || perm === 'canManageCategories' || perm === 'canManageOrders') return true;
+    return Boolean(workerPermissionsData?.[perm]);
+  };
+
+  useEffect(() => {
+    const onState = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      if (detail.tab) {
+        setAdminTab(detail.tab);
+        const settingsGroup = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
+        if (settingsGroup.includes(detail.tab)) {
+          setIsAdminSettingsOpen(true);
+        }
+      }
+      if (detail.section) setAdminSettingsSection(detail.section);
+    };
+    const onOpen = () => setIsMenuOpen(true);
+    window.addEventListener('adminStateChanged', onState);
+    window.addEventListener('openBottomMenu', onOpen);
+    return () => {
+      window.removeEventListener('adminStateChanged', onState);
+      window.removeEventListener('openBottomMenu', onOpen);
+    };
+  }, []);
 
   const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
@@ -65,16 +109,134 @@ export function BottomNav() {
       {isMenuOpen && (
         <div
           ref={menuRef}
-          className="fixed bottom-[60px] left-0 right-0 z-[56] bg-white rounded-t-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.15)] md:hidden animate-in slide-in-from-bottom-5 duration-200"
+          dir={isRTL ? 'rtl' : 'ltr'}
+          className="fixed bottom-[60px] left-0 right-0 z-[56] bg-white rounded-t-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.15)] md:hidden animate-in slide-in-from-bottom-5 duration-200 max-h-[78vh] overflow-y-auto"
         >
           <div className="max-w-[1023px] mx-auto p-4 space-y-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-gray-700">{t("navigation.menu")}</span>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-sm font-semibold text-gray-800">
+                {isOnAdmin ? adminT('dashboard.title') : t("navigation.menu")}
+              </span>
               <button onClick={() => setIsMenuOpen(false)} className="p-1 text-gray-400 hover:text-gray-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
+            {isOnAdmin ? (() => {
+              const adminPrimary = [
+                { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products') },
+                { id: 'categories', visible: hasAdminPerm('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
+                { id: 'orders', visible: hasAdminPerm('canManageOrders'), icon: ShoppingCart, label: adminT('tabs.orders') },
+                { id: 'users', visible: hasAdminPerm('canViewUsers'), icon: Users, label: adminT('tabs.users') },
+              ].filter((i) => i.visible);
+
+              const settingsGroupTabs = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
+              const isSettingsActive = settingsGroupTabs.includes(adminTab);
+
+              const adminSettingsSubs = [
+                { key: 'store', tab: 'store-settings', section: 'store', visible: hasAdminPerm('canManageSettings'), label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
+                { key: 'delivery', tab: 'store-settings', section: 'delivery', visible: hasAdminPerm('canManageSettings'), label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
+                { key: 'closed-dates', tab: 'closed-dates', visible: hasAdminPerm('canViewSettings'), label: adminT('tabs.closedDates'), dotClass: 'bg-sky-500' },
+                { key: 'payments', tab: 'store-settings', section: 'payments', visible: hasAdminPerm('canManageSettings'), label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
+                { key: 'coupons', tab: 'coupons', visible: isAdmin, label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons', dotClass: 'bg-teal-500' },
+                { key: 'marketing', tab: 'store-settings', section: 'marketing', visible: hasAdminPerm('canManageSettings'), label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
+                { key: 'notifications', tab: 'notifications', visible: isAdmin, label: 'Push', dotClass: 'bg-purple-500' },
+                { key: 'themes', tab: 'themes', visible: hasAdminPerm('canManageSettings') || hasAdminPerm('canManageThemes'), label: adminT('tabs.themes'), dotClass: 'bg-pink-500' },
+                { key: 'permissions', tab: 'settings', visible: hasAdminPerm('canManageSettings'), label: adminT('tabs.permissions'), dotClass: 'bg-amber-500' },
+                { key: 'branches', tab: 'branches', visible: isAdmin && branchesEnabled, label: adminT('tabs.branches'), dotClass: 'bg-cyan-500' },
+                { key: 'translations', tab: 'translations', visible: hasAdminPerm('canManageTranslations'), label: adminT('tabs.translations'), dotClass: 'bg-indigo-500' },
+                { key: 'system', tab: 'store-settings', section: 'system', visible: hasAdminPerm('canManageSettings'), label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
+              ].filter((s) => s.visible);
+
+              const navigateAdmin = (tab: string, section?: string) => {
+                setAdminTab(tab);
+                if (section) setAdminSettingsSection(section);
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', tab);
+                window.history.replaceState(window.history.state || {}, '', url.toString());
+                window.dispatchEvent(new CustomEvent('adminQuickNav', { detail: { tab, section } }));
+                setIsMenuOpen(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              };
+
+              return (
+                <div className="space-y-1">
+                  {adminPrimary.map((item) => {
+                    const Icon = item.icon;
+                    const active = adminTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => navigateAdmin(item.id)}
+                        className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors ${
+                          active
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'text-gray-700 hover:bg-gray-100/80 font-medium'
+                        }`}
+                      >
+                        <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-primary' : 'text-gray-500'}`} />
+                        <span className="truncate flex-1 text-start">{item.label}</span>
+                      </button>
+                    );
+                  })}
+
+                  {adminSettingsSubs.length > 0 && (
+                    <div className="pt-1 mt-1 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onClick={() => setIsAdminSettingsOpen((prev) => !prev)}
+                        className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors ${
+                          isSettingsActive
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'text-gray-700 hover:bg-gray-100/80 font-medium'
+                        }`}
+                      >
+                        <Settings className={`w-[18px] h-[18px] shrink-0 ${isSettingsActive ? 'text-primary' : 'text-gray-500'}`} />
+                        <span className="truncate flex-1 text-start">{adminT('tabs.settings')}</span>
+                        <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-150 ${isAdminSettingsOpen ? 'rotate-180' : ''} ${isSettingsActive ? 'text-primary' : 'text-gray-400'}`} />
+                      </button>
+                      {isAdminSettingsOpen && (
+                        <div className="mt-1 ms-4 ps-3 border-s border-gray-200 grid grid-cols-2 gap-1 py-1">
+                          {adminSettingsSubs.map((sub) => {
+                            const subActive = sub.section
+                              ? adminTab === sub.tab && adminSettingsSection === sub.section
+                              : adminTab === sub.tab;
+                            return (
+                              <button
+                                key={sub.key}
+                                type="button"
+                                onClick={() => navigateAdmin(sub.tab, sub.section)}
+                                className={`flex items-center !justify-start gap-2 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                                  subActive
+                                    ? 'bg-gray-100 text-gray-900 font-semibold'
+                                    : 'text-gray-600 hover:bg-gray-50 font-medium'
+                                }`}
+                              >
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${sub.dotClass} ${subActive ? 'opacity-100' : 'opacity-50'}`} />
+                                <span className="truncate text-start">{sub.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {isAdmin && (
+                    <div className="pt-2 mt-2 border-t border-gray-100">
+                      <Link href="/admin/analytics" onClick={() => setIsMenuOpen(false)}>
+                        <div className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-purple-700 bg-purple-50 hover:bg-purple-100/80 transition-colors cursor-pointer">
+                          <BarChart3 className="w-[18px] h-[18px] shrink-0" />
+                          <span>{adminT('analytics.title')}</span>
+                        </div>
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            })() : (
+              <>
             <div className="flex flex-wrap gap-2">
               <Link href="/" onClick={() => { setIsMenuOpen(false); window.scrollTo({ top: 0, behavior: 'instant' }); }} className="flex-1 min-w-[45%]">
                 <div
@@ -151,7 +313,6 @@ export function BottomNav() {
                           onClick={() => {
                             setIsMenuOpen(false);
                             if (location === '/admin') {
-                              // Already on admin — switch tab via event, no page reload
                               const url = new URL(window.location.href);
                               url.searchParams.set('tab', key);
                               window.history.pushState({}, '', url.toString());
@@ -175,6 +336,8 @@ export function BottomNav() {
                 </div>
               );
             })()}
+              </>
+            )}
 
             {languageList.length > 1 && (
               <div className="border-t border-gray-100 pt-3">
@@ -206,7 +369,7 @@ export function BottomNav() {
               </div>
             )}
 
-            {!isInstalled && isMobile && (
+            {!isOnAdmin && !isInstalled && isMobile && (
               <div className="border-t border-gray-100 pt-3">
                 <div
                   className="flex items-center justify-center px-3 py-2.5 rounded-lg text-white transition-colors cursor-pointer"

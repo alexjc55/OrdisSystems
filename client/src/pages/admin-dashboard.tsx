@@ -3659,17 +3659,11 @@ export default function AdminDashboard() {
     const initialTab = new URLSearchParams(window.location.search).get('tab') || 'products';
     return ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'].includes(initialTab);
   });
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Close mobile drawer on Escape
+  // Broadcast active tab/section so mobile hybrid bottom menu stays in sync
   useEffect(() => {
-    if (!isMobileSidebarOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMobileSidebarOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMobileSidebarOpen]);
+    window.dispatchEvent(new CustomEvent('adminStateChanged', { detail: { tab: activeTab, section: settingsSection } }));
+  }, [activeTab, settingsSection]);
   
   // Set active tab and update URL
   const setActiveTab = useCallback((newTab: string) => {
@@ -3685,8 +3679,15 @@ export default function AdminDashboard() {
   // Listen for quick-nav events from bottom-nav (avoids full page reload)
   useEffect(() => {
     const handler = (e: Event) => {
-      const tab = (e as CustomEvent).detail?.tab;
-      if (tab) setActiveTab(tab);
+      const detail = (e as CustomEvent).detail || {};
+      if (detail.tab) {
+        setActiveTab(detail.tab);
+        const settingsGroupTabs = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
+        setIsSettingsMenuOpen(settingsGroupTabs.includes(detail.tab));
+      }
+      if (detail.section) {
+        setSettingsSection(detail.section);
+      }
     };
     window.addEventListener('adminQuickNav', handler);
     return () => window.removeEventListener('adminQuickNav', handler);
@@ -5291,7 +5292,7 @@ export default function AdminDashboard() {
 
   return (
     <div className={`min-h-screen bg-[#f8f9fb] pt-16`} dir={isRTL ? 'rtl' : 'ltr'}>
-      <Header onOpenAdminMenu={() => setIsMobileSidebarOpen(true)} />
+      <Header />
 
       {/* Branch limit exceeded — WORKER blocking overlay */}
       {branchesEnabled && branchOverLimit && !isAdmin && (
@@ -5589,34 +5590,6 @@ export default function AdminDashboard() {
         );
 
         return (
-      <>
-        {/* Mobile Slide-Out Sidebar Drawer (matches desktop sidebar 1:1) */}
-        {isMobileSidebarOpen && (
-          <div className="fixed inset-0 z-50 md:hidden flex" dir={isRTL ? 'rtl' : 'ltr'}>
-            <div
-              className="fixed inset-0 bg-black/40 backdrop-blur-[1px] transition-opacity"
-              onClick={() => setIsMobileSidebarOpen(false)}
-              aria-hidden="true"
-            />
-            <aside className="relative z-10 w-[280px] max-w-[82vw] h-full bg-white shadow-2xl flex flex-col">
-              <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
-                <span className="font-bold text-base text-gray-900 truncate">{adminT('dashboard.title')}</span>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSidebarOpen(false)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                  aria-label="Close menu"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto py-3 px-3">
-                {renderNavContent(() => setIsMobileSidebarOpen(false))}
-              </div>
-            </aside>
-          </div>
-        )}
-
       <div className="flex min-h-[calc(100vh-4rem)] w-full">
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col bg-white border-e border-gray-200/80 py-5 px-3 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
@@ -5630,7 +5603,7 @@ export default function AdminDashboard() {
             <div className="flex md:hidden items-center gap-1.5 mb-3 px-1">
               <button
                 type="button"
-                onClick={() => setIsMobileSidebarOpen(true)}
+                onClick={() => window.dispatchEvent(new CustomEvent('openBottomMenu'))}
                 className="inline-flex items-center !justify-start gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 bg-transparent border-0 p-0"
               >
                 <span>{adminT('tabs.settings')}</span>
@@ -8637,7 +8610,6 @@ export default function AdminDashboard() {
           </Tabs>
         </div>
       </div>
-      </>
         );
       })()}
 
