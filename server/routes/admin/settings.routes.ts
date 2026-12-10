@@ -6,7 +6,7 @@ import { getDB } from "../../db";
 import { sql } from "drizzle-orm";
 import { insertStoreSettingsSchema, storeSettings, closedDates, insertClosedDateSchema } from "@shared/schema";
 import { z } from "zod";
-import { deleteUploadFiles } from "../../utils/delete-upload-file";
+import { deleteUploadFiles, getRemovedUploadUrls } from "../../utils/delete-upload-file";
 import { publicPaymentConfig } from "../../lib/payment-providers/public-config";
 import { preserveDisabledPaymentConfig } from "../../lib/payment-providers/availability";
 import { classifyTestEmailError } from "../../lib/test-email-error";
@@ -99,6 +99,17 @@ router.put('/settings', isAuthenticated, async (req: any, res) => {
 
     insertStoreSettingsSchema.partial().parse(req.body);
     const settings = await storage.updateStoreSettings(mergedData);
+
+    if (
+      Object.prototype.hasOwnProperty.call(bodyData, "aboutUsPhotos") &&
+      bodyData.aboutUsPhotos !== undefined
+    ) {
+      const removedPhotos = getRemovedUploadUrls(
+        currentSettings.aboutUsPhotos,
+        settings?.aboutUsPhotos
+      );
+      deleteUploadFiles(removedPhotos);
+    }
 
     res.json(settings);
   } catch (error) {

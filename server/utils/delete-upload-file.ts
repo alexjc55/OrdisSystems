@@ -4,14 +4,18 @@ import * as path from "path";
 export function deleteUploadFile(imageUrl: string | null | undefined): void {
   if (!imageUrl || !imageUrl.startsWith("/uploads/")) return;
 
-  const filename = path.basename(imageUrl);
+  const uploadsRoot = path.resolve(process.cwd(), "uploads");
+  const resolvedDirect = path.resolve(process.cwd(), imageUrl.replace(/^\/+/, ""));
+  if (!resolvedDirect.startsWith(uploadsRoot + path.sep)) return;
+
+  const filename = path.basename(resolvedDirect);
   const nameWithoutExt = path.parse(filename).name;
 
   const filesToTry = [
-    path.join(process.cwd(), imageUrl),
-    path.join(process.cwd(), "uploads", "images", filename),
-    path.join(process.cwd(), "uploads", "optimized", `${nameWithoutExt}.jpg`),
-    path.join(process.cwd(), "uploads", "thumbnails", `${nameWithoutExt}.jpg`),
+    resolvedDirect,
+    path.join(uploadsRoot, "images", filename),
+    path.join(uploadsRoot, "optimized", `${nameWithoutExt}.jpg`),
+    path.join(uploadsRoot, "thumbnails", `${nameWithoutExt}.jpg`),
   ];
 
   const unique = [...new Set(filesToTry)];
@@ -29,6 +33,28 @@ export function deleteUploadFile(imageUrl: string | null | undefined): void {
 
 export function deleteUploadFiles(imageUrls: (string | null | undefined)[]): void {
   imageUrls.forEach((url) => deleteUploadFile(url));
+}
+
+export function getRemovedUploadUrls(
+  previousUrls: unknown,
+  nextUrls: unknown
+): string[] {
+  if (!Array.isArray(previousUrls)) return [];
+
+  const nextSet = new Set(
+    Array.isArray(nextUrls)
+      ? nextUrls.filter((url): url is string => typeof url === "string")
+      : []
+  );
+
+  const removed = new Set<string>();
+  for (const url of previousUrls) {
+    if (typeof url === "string" && url.startsWith("/uploads/") && !nextSet.has(url)) {
+      removed.add(url);
+    }
+  }
+
+  return [...removed];
 }
 
 export function extractThemeImageUrls(theme: Record<string, any>): string[] {
