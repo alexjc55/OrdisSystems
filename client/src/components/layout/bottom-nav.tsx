@@ -573,27 +573,15 @@ export function BottomNav() {
             {/* Install PWA card on storefront */}
             {!isOnAdminArea && !isInstalled && isMobile && (
               <div
-                className="flex items-center gap-3.5 min-h-[60px] px-3.5 py-3 rounded-2xl border-[1.5px] text-gray-900 shadow-[0_2px_6px_rgba(0,0,0,0.05)] active:scale-[0.99] transition-all cursor-pointer"
-                style={{
-                  background: 'linear-gradient(135deg, color-mix(in srgb, var(--color-primary, #ff6600) 11%, white) 0%, #ffffff 70%)',
-                  borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 40%, white)',
-                }}
+                className="flex items-center justify-center gap-2.5 min-h-[56px] px-4 py-3 rounded-2xl text-white shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
                 onClick={() => {
                   installApp();
                   setIsMenuOpen(false);
                 }}
               >
-                <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
-                  style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
-                >
-                  <Download className="h-[18px] w-[18px]" />
-                </span>
-                <span className="font-semibold text-[15.5px] flex-1 truncate">{t('pwa.installApp')}</span>
-                <ChevronRight
-                  className="w-4 h-4 shrink-0 rtl:rotate-180"
-                  style={{ color: 'var(--color-primary, #ff6600)' }}
-                />
+                <Download className="h-5 w-5 shrink-0" />
+                <span className="font-semibold text-[15.5px]">{t('pwa.installApp')}</span>
               </div>
             )}
 
