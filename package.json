@@ -20,6 +20,7 @@
     "test:migrations": "bash tests/check-migration-full.sh",
     "test:payment-quote": "node --import tsx --test tests/payment-quote.test.ts",
     "test:settings-payments": "SETTINGS_PAYMENT_BROWSER_TESTS=1 node --import tsx --test tests/store-settings-payment-providers.browser.test.ts",
+    "test:home-blocks": "HOME_BLOCKS_BROWSER_TESTS=1 node --import tsx --test tests/home-blocks-and-about-us.browser.test.ts",
     "test:passwords": "bash tests/run-password-tests.sh",
     "bootstrap:admin": "bash scripts/bootstrap-admin.sh",
     "test:bootstrap": "bash tests/run-bootstrap-tests.sh",
