@@ -6119,7 +6119,7 @@ export default function AdminDashboard() {
                                         setEditingProduct(product);
                                         setIsProductFormOpen(true);
                                       }}
-                                      className="flex flex-row-reverse items-center justify-start gap-3 w-full text-right group cursor-pointer p-0 border-0 bg-transparent"
+                                      className="flex flex-row-reverse items-center !justify-start gap-3 w-full text-right group cursor-pointer p-0 border-0 bg-transparent"
                                     >
                                       {product.imageUrl ? (
                                         <img
@@ -6135,7 +6135,7 @@ export default function AdminDashboard() {
                                           <Package className="h-5 w-5" />
                                         </div>
                                       )}
-                                      <span className="font-semibold text-sm text-gray-900 group-hover:text-primary transition-colors break-words whitespace-normal leading-snug">
+                                      <span className="flex-1 min-w-0 text-right font-semibold text-sm text-gray-900 group-hover:text-primary transition-colors break-words whitespace-normal leading-snug">
                                         {localizedName}
                                       </span>
                                     </button>
@@ -6150,7 +6150,7 @@ export default function AdminDashboard() {
                                         setEditingProduct(product);
                                         setIsProductFormOpen(true);
                                       }}
-                                      className="flex items-center justify-start gap-3 w-full text-left group cursor-pointer p-0 border-0 bg-transparent"
+                                      className="flex items-center !justify-start gap-3 w-full text-left group cursor-pointer p-0 border-0 bg-transparent"
                                     >
                                       {product.imageUrl ? (
                                         <img
@@ -6166,7 +6166,7 @@ export default function AdminDashboard() {
                                           <Package className="h-5 w-5" />
                                         </div>
                                       )}
-                                      <span className="font-semibold text-sm text-gray-900 group-hover:text-primary transition-colors break-words whitespace-normal leading-snug">
+                                      <span className="flex-1 min-w-0 text-left font-semibold text-sm text-gray-900 group-hover:text-primary transition-colors break-words whitespace-normal leading-snug">
                                         {localizedName}
                                       </span>
                                     </button>
