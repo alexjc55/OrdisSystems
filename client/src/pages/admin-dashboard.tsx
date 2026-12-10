@@ -3659,6 +3659,17 @@ export default function AdminDashboard() {
     const initialTab = new URLSearchParams(window.location.search).get('tab') || 'products';
     return ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'].includes(initialTab);
   });
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileSidebarOpen]);
   
   // Set active tab and update URL
   const setActiveTab = useCallback((newTab: string) => {
@@ -5425,158 +5436,228 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {(() => {
+        const primaryNavItems = [
+          { id: 'products', visible: hasPermission('canManageProducts'), icon: Package, label: adminT('tabs.products') },
+          { id: 'categories', visible: hasPermission('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
+          {
+            id: 'orders',
+            visible: hasPermission('canManageOrders'),
+            icon: ShoppingCart,
+            label: adminT('tabs.orders'),
+            badge: ordersStatusFilter === 'active' && ordersTotal > 0 ? ordersTotal : undefined,
+          },
+          { id: 'users', visible: hasPermission('canViewUsers'), icon: Users, label: adminT('tabs.users') },
+        ].filter((item) => item.visible);
+
+        const settingsGroupTabs = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
+        const isSettingsGroupActive = settingsGroupTabs.includes(activeTab);
+
+        const allSettingsSubItems: Array<{
+          key: string;
+          tab: string;
+          section?: 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
+          visible: boolean;
+          label: string;
+          dotClass: string;
+        }> = [
+          { key: 'store', tab: 'store-settings', section: 'store', visible: hasPermission('canManageSettings'), label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
+          { key: 'delivery', tab: 'store-settings', section: 'delivery', visible: hasPermission('canManageSettings'), label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
+          { key: 'closed-dates', tab: 'closed-dates', visible: hasPermission('canViewSettings'), label: adminT('tabs.closedDates'), dotClass: 'bg-sky-500' },
+          { key: 'payments', tab: 'store-settings', section: 'payments', visible: hasPermission('canManageSettings'), label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
+          {
+            key: 'coupons',
+            tab: 'coupons',
+            visible: isAdmin,
+            label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons',
+            dotClass: 'bg-teal-500',
+          },
+          { key: 'marketing', tab: 'store-settings', section: 'marketing', visible: hasPermission('canManageSettings'), label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
+          { key: 'notifications', tab: 'notifications', visible: isAdmin, label: 'Push', dotClass: 'bg-purple-500' },
+          { key: 'themes', tab: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), label: adminT('tabs.themes'), dotClass: 'bg-pink-500' },
+          { key: 'permissions', tab: 'settings', visible: hasPermission('canManageSettings'), label: adminT('tabs.permissions'), dotClass: 'bg-amber-500' },
+          { key: 'branches', tab: 'branches', visible: isAdmin && branchesEnabled, label: adminT('tabs.branches'), dotClass: 'bg-cyan-500' },
+          { key: 'translations', tab: 'translations', visible: hasPermission('canManageTranslations'), label: adminT('tabs.translations'), dotClass: 'bg-indigo-500' },
+          { key: 'system', tab: 'store-settings', section: 'system', visible: hasPermission('canManageSettings'), label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
+        ];
+        const settingsSubItems = allSettingsSubItems.filter((sub) => sub.visible);
+
+        const activePrimaryItem = primaryNavItems.find((i) => i.id === activeTab);
+        const activeSubItem = settingsSubItems.find((sub) =>
+          sub.section ? activeTab === sub.tab && settingsSection === sub.section : activeTab === sub.tab
+        );
+
+        const renderNavContent = (closeDrawer?: () => void) => (
+          <nav className="flex flex-col gap-1" aria-label={adminT('dashboard.title')}>
+            {primaryNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setIsSettingsMenuOpen(false);
+                    closeDrawer?.();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
+                    isActive
+                      ? 'bg-primary/10 text-primary font-semibold'
+                      : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
+                  }`}
+                >
+                  <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
+                  <span className="truncate flex-1 text-start">{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                        isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            {settingsSubItems.length > 0 && (
+              <div className="flex flex-col mt-1 pt-1 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (closeDrawer) {
+                      setIsSettingsMenuOpen((prev) => !prev);
+                    } else if (isSettingsGroupActive) {
+                      setIsSettingsMenuOpen((prev) => !prev);
+                    } else {
+                      const firstSub = settingsSubItems[0];
+                      setActiveTab(firstSub.tab);
+                      if (firstSub.section) setSettingsSection(firstSub.section);
+                      setIsSettingsMenuOpen(true);
+                    }
+                  }}
+                  className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
+                    isSettingsGroupActive
+                      ? 'bg-primary/10 text-primary font-semibold'
+                      : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
+                  }`}
+                >
+                  <Settings className={`w-[18px] h-[18px] shrink-0 ${isSettingsGroupActive ? 'text-primary' : 'text-gray-500'}`} />
+                  <span className="truncate flex-1 text-start">{adminT('tabs.settings')}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                      isSettingsMenuOpen ? 'rotate-180' : ''
+                    } ${isSettingsGroupActive ? 'text-primary' : 'text-gray-400'}`}
+                  />
+                </button>
+                {isSettingsMenuOpen && (
+                  <div className="mt-1 ms-4 ps-3 border-s border-gray-200 flex flex-col gap-0.5 mb-1">
+                    {settingsSubItems.map((sub) => {
+                      const isSubActive = sub.section
+                        ? activeTab === sub.tab && settingsSection === sub.section
+                        : activeTab === sub.tab;
+                      return (
+                        <button
+                          key={sub.key}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(sub.tab);
+                            if (sub.section) setSettingsSection(sub.section);
+                            setIsSettingsMenuOpen(true);
+                            closeDrawer?.();
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className={`w-full flex items-center !justify-start gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                            isSubActive
+                              ? 'bg-gray-100 text-gray-900 font-semibold'
+                              : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium'
+                          }`}
+                        >
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
+                          <span className="truncate flex-1 text-start">{sub.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </nav>
+        );
+
+        return (
+      <>
+        {/* Mobile Slide-Out Sidebar Drawer (matches desktop sidebar 1:1) */}
+        {isMobileSidebarOpen && (
+          <div className="fixed inset-0 z-50 md:hidden flex" dir={isRTL ? 'rtl' : 'ltr'}>
+            <div
+              className="fixed inset-0 bg-black/40 backdrop-blur-[1px] transition-opacity"
+              onClick={() => setIsMobileSidebarOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="relative z-10 w-[280px] max-w-[82vw] h-full bg-white shadow-2xl flex flex-col">
+              <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
+                <span className="font-bold text-base text-gray-900 truncate">{adminT('dashboard.title')}</span>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileSidebarOpen(false)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                  aria-label="Close menu"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto py-3 px-3">
+                {renderNavContent(() => setIsMobileSidebarOpen(false))}
+              </div>
+            </aside>
+          </div>
+        )}
+
       <div className="flex min-h-[calc(100vh-4rem)] w-full">
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col bg-white border-e border-gray-200/80 py-5 px-3 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
-          <nav className="flex flex-col gap-1" aria-label={adminT('dashboard.title')}>
-            {(() => {
-              const primaryNavItems = [
-                { id: 'products', visible: hasPermission('canManageProducts'), icon: Package, label: adminT('tabs.products') },
-                { id: 'categories', visible: hasPermission('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
-                {
-                  id: 'orders',
-                  visible: hasPermission('canManageOrders'),
-                  icon: ShoppingCart,
-                  label: adminT('tabs.orders'),
-                  badge: ordersStatusFilter === 'active' && ordersTotal > 0 ? ordersTotal : undefined,
-                },
-                { id: 'users', visible: hasPermission('canViewUsers'), icon: Users, label: adminT('tabs.users') },
-              ].filter((item) => item.visible);
-
-              const settingsGroupTabs = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
-              const isSettingsGroupActive = settingsGroupTabs.includes(activeTab);
-
-              const allSettingsSubItems: Array<{
-                key: string;
-                tab: string;
-                section?: 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
-                visible: boolean;
-                label: string;
-                dotClass: string;
-              }> = [
-                { key: 'store', tab: 'store-settings', section: 'store', visible: hasPermission('canManageSettings'), label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
-                { key: 'delivery', tab: 'store-settings', section: 'delivery', visible: hasPermission('canManageSettings'), label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
-                { key: 'closed-dates', tab: 'closed-dates', visible: hasPermission('canViewSettings'), label: adminT('tabs.closedDates'), dotClass: 'bg-sky-500' },
-                { key: 'payments', tab: 'store-settings', section: 'payments', visible: hasPermission('canManageSettings'), label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
-                {
-                  key: 'coupons',
-                  tab: 'coupons',
-                  visible: isAdmin,
-                  label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons',
-                  dotClass: 'bg-teal-500',
-                },
-                { key: 'marketing', tab: 'store-settings', section: 'marketing', visible: hasPermission('canManageSettings'), label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
-                { key: 'notifications', tab: 'notifications', visible: isAdmin, label: 'Push', dotClass: 'bg-purple-500' },
-                { key: 'themes', tab: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), label: adminT('tabs.themes'), dotClass: 'bg-pink-500' },
-                { key: 'permissions', tab: 'settings', visible: hasPermission('canManageSettings'), label: adminT('tabs.permissions'), dotClass: 'bg-amber-500' },
-                { key: 'branches', tab: 'branches', visible: isAdmin && branchesEnabled, label: adminT('tabs.branches'), dotClass: 'bg-cyan-500' },
-                { key: 'translations', tab: 'translations', visible: hasPermission('canManageTranslations'), label: adminT('tabs.translations'), dotClass: 'bg-indigo-500' },
-                { key: 'system', tab: 'store-settings', section: 'system', visible: hasPermission('canManageSettings'), label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
-              ];
-              const settingsSubItems = allSettingsSubItems.filter((sub) => sub.visible);
-
-              return (
-                <>
-                  {primaryNavItems.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveTab(item.id);
-                          setIsSettingsMenuOpen(false);
-                        }}
-                        className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
-                          isActive
-                            ? 'bg-primary/10 text-primary font-semibold'
-                            : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
-                        }`}
-                      >
-                        <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
-                        <span className="truncate flex-1 text-start">{item.label}</span>
-                        {item.badge !== undefined && (
-                          <span
-                            className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
-                              isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-
-                  {settingsSubItems.length > 0 && (
-                    <div className="flex flex-col mt-1 pt-1 border-t border-gray-100">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isSettingsGroupActive) {
-                            setIsSettingsMenuOpen((prev) => !prev);
-                          } else {
-                            const firstSub = settingsSubItems[0];
-                            setActiveTab(firstSub.tab);
-                            if (firstSub.section) setSettingsSection(firstSub.section);
-                            setIsSettingsMenuOpen(true);
-                          }
-                        }}
-                        className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
-                          isSettingsGroupActive
-                            ? 'bg-primary/10 text-primary font-semibold'
-                            : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
-                        }`}
-                      >
-                        <Settings className={`w-[18px] h-[18px] shrink-0 ${isSettingsGroupActive ? 'text-primary' : 'text-gray-500'}`} />
-                        <span className="truncate flex-1 text-start">{adminT('tabs.settings')}</span>
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
-                            isSettingsMenuOpen ? 'rotate-180' : ''
-                          } ${isSettingsGroupActive ? 'text-primary' : 'text-gray-400'}`}
-                        />
-                      </button>
-                      {isSettingsMenuOpen && (
-                        <div className="mt-1 ms-4 ps-3 border-s border-gray-200 flex flex-col gap-0.5 mb-1">
-                          {settingsSubItems.map((sub) => {
-                            const isSubActive = sub.section
-                              ? activeTab === sub.tab && settingsSection === sub.section
-                              : activeTab === sub.tab;
-                            return (
-                              <button
-                                key={sub.key}
-                                type="button"
-                                onClick={() => {
-                                  setActiveTab(sub.tab);
-                                  if (sub.section) setSettingsSection(sub.section);
-                                  setIsSettingsMenuOpen(true);
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                }}
-                                className={`w-full flex items-center !justify-start gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
-                                  isSubActive
-                                    ? 'bg-gray-100 text-gray-900 font-semibold'
-                                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium'
-                                }`}
-                              >
-                                <span className={`w-2 h-2 rounded-full shrink-0 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
-                                <span className="truncate flex-1 text-start">{sub.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-          </nav>
+          {renderNavContent()}
         </aside>
 
         {/* Main Workspace */}
-        <div className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-7 max-w-[1400px]">
-          <div className="mb-5 sm:mb-6">
+        <div className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-7 max-w-[1400px]">
+          {/* Mobile Compact Top Navigation Trigger */}
+          <div className="flex md:hidden items-center gap-3 mb-4">
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="w-full flex items-center !justify-start gap-3 bg-white border border-gray-200/90 rounded-2xl px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] active:scale-[0.99] transition-all"
+            >
+              <span className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+                <Menu className="w-5 h-5" />
+              </span>
+              <div className="flex-1 min-w-0 text-start">
+                <div className="text-[11px] font-medium text-gray-400 leading-tight">
+                  {activeSubItem ? adminT('tabs.settings') : adminT('dashboard.title')}
+                </div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 truncate mt-0.5">
+                  {activeSubItem && (
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${activeSubItem.dotClass}`} />
+                  )}
+                  <span className="truncate">
+                    {activeSubItem ? activeSubItem.label : (activePrimaryItem?.label || adminT('dashboard.title'))}
+                  </span>
+                </div>
+              </div>
+              {activePrimaryItem?.badge !== undefined && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums shrink-0">
+                  {activePrimaryItem.badge}
+                </span>
+              )}
+              <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+          </div>
+
+          <div className="hidden md:block mb-5 sm:mb-6">
             <div className={`flex flex-col sm:flex-row sm:items-center ${isRTL ? 'sm:flex-row-reverse' : ''} justify-between gap-3`}>
               <div className={`${isRTL ? 'text-right ml-auto' : 'text-left mr-auto'} w-full sm:w-auto`}>
                 <h1 className={`text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900 ${isRTL ? 'text-right' : 'text-left'}`}>{adminT('dashboard.title')}</h1>
@@ -5586,231 +5667,6 @@ export default function AdminDashboard() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-            {/* Mobile Dropdown Menu */}
-            <div className="block md:hidden mb-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full bg-white border-gray-200 rounded-xl h-11 justify-between hover:bg-gray-50">
-                    <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                      <Menu className="w-5 h-5 text-gray-600" />
-                      <span className="text-base font-medium">
-                        {currentLanguage === 'ru' && 'Разделы меню'}
-                        {currentLanguage === 'en' && 'Menu Sections'}
-                        {currentLanguage === 'he' && 'חלקי התפריט'}
-                        {currentLanguage === 'ar' && 'أقسام القائمة'}
-                      </span>
-                    </div>
-                    <ChevronDown className={`w-5 h-5 text-gray-500 ${isRTL ? 'mr-auto' : 'ml-auto'}`} />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent 
-                  className="w-screen min-w-full overflow-y-auto border-0 rounded-none p-2 z-50 bg-white" 
-                  align={isRTL ? "end" : "start"} 
-                  side="bottom" 
-                  sideOffset={0}
-                  style={{
-                    minHeight: 'calc(100vh - 120px)',
-                    maxHeight: 'calc(100vh - 120px)'
-                  }}
-                >
-                  <div className="w-full" style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                    gap: '8px',
-                    width: '100%',
-                    minWidth: '0'
-                  }}>
-                    {hasPermission("canManageProducts") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("products");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'products' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Package className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.products')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canManageCategories") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("categories");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'categories' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Layers3 className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.categories')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canManageOrders") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("orders");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'orders' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <ShoppingCart className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.orders')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canViewUsers") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("users");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'users' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Users className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.users')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canViewSettings") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("store-settings");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'store-settings' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Settings className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.settings')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canViewSettings") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("closed-dates");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'closed-dates' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <CalendarIcon className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.closedDates')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {isAdmin && branchesEnabled && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("branches");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'branches' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Building2 className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.branches')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {isAdmin && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("coupons");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'coupons' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Tag className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">
-                            {currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons'}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canManageTranslations") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("translations");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'translations' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Globe className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.translations')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {user?.role === 'admin' && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("notifications");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'notifications' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Bell className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">
-                            {currentLanguage === 'ru' && 'Push Уведомления'}
-                            {currentLanguage === 'en' && 'Push Notifications'}
-                            {currentLanguage === 'he' && 'התראות Push'}
-                            {currentLanguage === 'ar' && 'إشعارات Push'}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    {hasPermission("canManageSettings") && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("settings");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'settings' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <UserCheck className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.permissions')}</span>
-                        </div>
-                      </div>
-                    )}
-                    {(hasPermission("canManageSettings") || hasPermission("canManageThemes")) && (
-                      <div 
-                        onClick={() => {
-                          setActiveTab("themes");
-                          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-                        }} 
-                        className={`p-3 rounded-xl cursor-pointer transition-all duration-200 min-h-[76px] flex items-center justify-center w-full ${activeTab === 'themes' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'}`}
-                        style={{minWidth: '0', overflow: 'hidden'}}
-                      >
-                        <div className={`flex flex-col items-center gap-1 ${isRTL ? 'text-right' : 'text-center'} w-full`}>
-                          <Palette className="w-5 h-5 flex-shrink-0" />
-                          <span className="text-xs font-medium leading-tight text-center truncate w-full">{adminT('tabs.themes')}</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
 
           {/* Products Management */}
           {hasPermission("canManageProducts") && (
@@ -7815,34 +7671,6 @@ export default function AdminDashboard() {
           {/* Store Settings */}
           {hasPermission("canManageSettings") && (
             <TabsContent value="store-settings" className="space-y-5">
-              {/* Mobile sub-navigation pills (desktop uses sidebar submenu) */}
-              <div className="flex md:hidden gap-1.5 overflow-x-auto pb-1">
-                {([
-                  { id: 'store', label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
-                  { id: 'delivery', label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
-                  { id: 'payments', label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
-                  { id: 'marketing', label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
-                  { id: 'system', label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
-                ] as const).map((sub) => {
-                  const isSubActive = settingsSection === sub.id;
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => setSettingsSection(sub.id)}
-                      className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                        isSubActive
-                          ? 'bg-gray-900 text-white border-gray-900'
-                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${sub.dotClass}`} />
-                      {sub.label}
-                    </button>
-                  );
-                })}
-              </div>
-
               {/* Main Store Settings Form (kept mounted so unsaved edits persist across sub-sections) */}
               <div className={settingsSection === 'system' ? 'hidden' : 'space-y-5'}>
                 <StoreSettingsForm
@@ -8825,6 +8653,9 @@ export default function AdminDashboard() {
           </Tabs>
         </div>
       </div>
+      </>
+        );
+      })()}
 
       {/* Product Form Dialog */}
       <ProductFormDialog
