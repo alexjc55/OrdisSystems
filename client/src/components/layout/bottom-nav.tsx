@@ -1,4 +1,4 @@
-import { Home, User, ShoppingCart, Menu, X, Settings, BarChart3, Download, LogOut, ClipboardList, Package, Tag, Users, Layers3, ChevronDown, Grid3X3 } from "lucide-react";
+import { Home, User, ShoppingCart, Menu, X, Settings, BarChart3, Download, LogOut, ClipboardList, Package, Tag, Users, Layers3, ChevronDown, ChevronRight, Grid3X3 } from "lucide-react";
 import { UTMLink } from "@/components/UTMLink";
 import { useCommonTranslation, useAdminTranslation, useShopTranslation, useLanguage } from "@/hooks/use-language";
 import { useCartStore } from "@/lib/cart";
@@ -173,19 +173,19 @@ export function BottomNav() {
     if (!isStaff) return null;
     const quickButtons: string[] = (storeSettings as any)?.mobileQuickButtons || [];
 
-    const BUTTON_CONFIG: Record<string, { label: () => string; icon: React.ReactNode; classes: string; perm: string }> = {
-      orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-blue-50/90 text-gray-900 border-blue-200/80 hover:bg-blue-100/70',       perm: 'canManageOrders' },
-      products:   { label: () => adminT('tabs.products'),   icon: <Package       className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-emerald-50/90 text-gray-900 border-emerald-200/80 hover:bg-emerald-100/70', perm: 'canManageProducts' },
-      categories: { label: () => adminT('tabs.categories'), icon: <Tag           className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-violet-50/90 text-gray-900 border-violet-200/80 hover:bg-violet-100/70',   perm: 'canManageCategories' },
-      users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-cyan-50/90 text-gray-900 border-cyan-200/80 hover:bg-cyan-100/70',           perm: 'canViewUsers' },
+    const BUTTON_CONFIG: Record<string, { label: () => string; icon: React.ReactNode; badgeClass: string; perm: string }> = {
+      orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-[18px] w-[18px]" />, badgeClass: 'bg-blue-100 text-blue-600',       perm: 'canManageOrders' },
+      products:   { label: () => adminT('tabs.products'),   icon: <Package       className="h-[18px] w-[18px]" />, badgeClass: 'bg-emerald-100 text-emerald-600', perm: 'canManageProducts' },
+      categories: { label: () => adminT('tabs.categories'), icon: <Tag           className="h-[18px] w-[18px]" />, badgeClass: 'bg-violet-100 text-violet-600',   perm: 'canManageCategories' },
+      users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-[18px] w-[18px]" />, badgeClass: 'bg-cyan-100 text-cyan-600',       perm: 'canViewUsers' },
     };
 
     type QuickItem = {
       key: string;
       label: string;
       icon: React.ReactNode;
-      classes?: string;
-      style?: React.CSSProperties;
+      badgeClass?: string;
+      badgeStyle?: React.CSSProperties;
       onClick: () => void;
     };
 
@@ -195,11 +195,10 @@ export function BottomNav() {
       itemsList.push({
         key: 'admin-panel',
         label: t('admin'),
-        icon: <Settings className="h-5 w-5 shrink-0 text-gray-900" />,
-        classes: 'text-gray-900',
-        style: {
-          backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
-          borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 28%, white)',
+        icon: <Settings className="h-[18px] w-[18px]" />,
+        badgeStyle: {
+          backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 15%, white)',
+          color: 'var(--color-primary, #ff6600)',
         },
         onClick: () => {
           setIsMenuOpen(false);
@@ -213,8 +212,8 @@ export function BottomNav() {
       itemsList.push({
         key: 'analytics',
         label: adminT('analytics.title'),
-        icon: <BarChart3 className="h-5 w-5 shrink-0 text-gray-900" />,
-        classes: 'bg-purple-50 text-gray-900 border-purple-200/80 hover:bg-purple-100/70',
+        icon: <BarChart3 className="h-[18px] w-[18px]" />,
+        badgeClass: 'bg-purple-100 text-purple-600',
         onClick: () => {
           setIsMenuOpen(false);
           setLocation('/admin/analytics');
@@ -231,7 +230,7 @@ export function BottomNav() {
           key,
           label: cfg.label(),
           icon: cfg.icon,
-          classes: cfg.classes,
+          badgeClass: cfg.badgeClass,
           onClick: () => navigateAdmin(key),
         });
       });
@@ -241,11 +240,11 @@ export function BottomNav() {
     const isOddCount = itemsList.length % 2 === 1;
 
     return (
-      <div className="border-t border-gray-100 pt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-2.5 px-1">
+      <div>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 block mb-2 px-1">
           {adminT('storeSettings.quickAccess')}
         </span>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           {itemsList.map((item, idx) => {
             const spanFull = isOddCount && idx === itemsList.length - 1;
             return (
@@ -253,11 +252,15 @@ export function BottomNav() {
                 key={item.key}
                 type="button"
                 onClick={item.onClick}
-                style={item.style}
-                className={`flex items-center justify-center gap-2 min-h-[48px] px-3.5 py-2.5 rounded-xl border font-semibold text-[15px] active:scale-[0.98] transition-colors ${item.classes || ''} ${spanFull ? 'col-span-2' : ''}`}
+                className={`flex items-center !justify-start gap-3 min-h-[56px] px-3 py-2.5 rounded-2xl bg-white border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all ${spanFull ? 'col-span-2' : ''}`}
               >
-                {item.icon}
-                <span className="truncate">{item.label}</span>
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass || ''}`}
+                  style={item.badgeStyle}
+                >
+                  {item.icon}
+                </span>
+                <span className="font-semibold text-[15px] text-gray-900 truncate text-start flex-1">{item.label}</span>
               </button>
             );
           })}
@@ -272,16 +275,16 @@ export function BottomNav() {
         <div
           ref={menuRef}
           dir={isRTL ? 'rtl' : 'ltr'}
-          className="fixed inset-x-0 top-16 bottom-[60px] z-[49] bg-white md:hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed inset-x-0 top-16 bottom-[60px] z-[49] bg-[#f4f5f7] md:hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
           {/* Scrollable fullscreen body below fixed header */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-4 space-y-4">
+          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-5 space-y-4">
             {isOnAdminArea ? (() => {
               const adminPrimary = [
-                { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products') },
-                { id: 'categories', visible: hasAdminPerm('canManageCategories'), icon: Layers3, label: adminT('tabs.categories') },
-                { id: 'orders', visible: hasAdminPerm('canManageOrders'), icon: ShoppingCart, label: adminT('tabs.orders') },
-                { id: 'users', visible: hasAdminPerm('canViewUsers'), icon: Users, label: adminT('tabs.users') },
+                { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products'), badgeClass: 'bg-emerald-100 text-emerald-600' },
+                { id: 'categories', visible: hasAdminPerm('canManageCategories'), icon: Layers3, label: adminT('tabs.categories'), badgeClass: 'bg-violet-100 text-violet-600' },
+                { id: 'orders', visible: hasAdminPerm('canManageOrders'), icon: ShoppingCart, label: adminT('tabs.orders'), badgeClass: 'bg-blue-100 text-blue-600' },
+                { id: 'users', visible: hasAdminPerm('canViewUsers'), icon: Users, label: adminT('tabs.users'), badgeClass: 'bg-cyan-100 text-cyan-600' },
               ].filter((i) => i.visible);
 
               const settingsGroupTabs = ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'];
@@ -303,7 +306,7 @@ export function BottomNav() {
               ].filter((s) => s.visible);
 
               return (
-                <div className="space-y-1.5">
+                <div className="bg-white rounded-2xl border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden divide-y divide-gray-100">
                   {adminPrimary.map((item) => {
                     const Icon = item.icon;
                     const active = isOnAdmin && adminTab === item.id;
@@ -312,35 +315,53 @@ export function BottomNav() {
                         key={item.id}
                         type="button"
                         onClick={() => navigateAdmin(item.id)}
-                        className={`w-full min-h-[50px] flex items-center !justify-start gap-3.5 px-4 py-3 rounded-xl text-base transition-colors ${
+                        className={`w-full min-h-[56px] flex items-center !justify-start gap-3.5 px-3.5 py-2.5 text-[15.5px] border-0 transition-colors ${
                           active
-                            ? 'bg-primary/10 text-primary font-semibold'
-                            : 'text-gray-800 hover:bg-gray-100/80 font-medium'
+                            ? 'bg-orange-50/70 text-gray-900 font-semibold'
+                            : 'bg-white text-gray-900 hover:bg-gray-50 font-medium'
                         }`}
                       >
-                        <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-primary' : 'text-gray-500'}`} />
+                        <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}>
+                          <Icon className="w-[18px] h-[18px]" />
+                        </span>
                         <span className="truncate flex-1 text-start">{item.label}</span>
+                        {active ? (
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
+                          />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-gray-300 shrink-0 rtl:rotate-180" />
+                        )}
                       </button>
                     );
                   })}
 
                   {adminSettingsSubs.length > 0 && (
-                    <div className="pt-1.5 mt-1.5 border-t border-gray-100">
+                    <div>
                       <button
                         type="button"
                         onClick={() => setIsAdminSettingsOpen((prev) => !prev)}
-                        className={`w-full min-h-[50px] flex items-center !justify-start gap-3.5 px-4 py-3 rounded-xl text-base transition-colors ${
+                        className={`w-full min-h-[56px] flex items-center !justify-start gap-3.5 px-3.5 py-2.5 text-[15.5px] border-0 transition-colors ${
                           isSettingsActive
-                            ? 'bg-primary/10 text-primary font-semibold'
-                            : 'text-gray-800 hover:bg-gray-100/80 font-medium'
+                            ? 'bg-orange-50/70 text-gray-900 font-semibold'
+                            : 'bg-white text-gray-900 hover:bg-gray-50 font-medium'
                         }`}
                       >
-                        <Settings className={`w-5 h-5 shrink-0 ${isSettingsActive ? 'text-primary' : 'text-gray-500'}`} />
+                        <span
+                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 15%, white)',
+                            color: 'var(--color-primary, #ff6600)',
+                          }}
+                        >
+                          <Settings className="w-[18px] h-[18px]" />
+                        </span>
                         <span className="truncate flex-1 text-start">{adminT('tabs.settings')}</span>
-                        <ChevronDown className={`w-5 h-5 shrink-0 transition-transform duration-150 ${isAdminSettingsOpen ? 'rotate-180' : ''} ${isSettingsActive ? 'text-primary' : 'text-gray-400'}`} />
+                        <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-150 ${isAdminSettingsOpen ? 'rotate-180' : ''} text-gray-400`} />
                       </button>
                       {isAdminSettingsOpen && (
-                        <div className="mt-1.5 ms-5 ps-3.5 border-s-2 border-gray-200 flex flex-col gap-1 py-1">
+                        <div className="bg-gray-50/70 border-t border-gray-100 px-3 py-2 flex flex-col gap-1">
                           {adminSettingsSubs.map((sub) => {
                             const subActive = isOnAdmin && (sub.section
                               ? adminTab === sub.tab && adminSettingsSection === sub.section
@@ -350,13 +371,13 @@ export function BottomNav() {
                                 key={sub.key}
                                 type="button"
                                 onClick={() => navigateAdmin(sub.tab, sub.section)}
-                                className={`w-full min-h-[44px] flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-[15px] transition-colors ${
+                                className={`w-full min-h-[44px] flex items-center !justify-start gap-3 px-3 py-2 rounded-xl text-[15px] border-0 transition-colors ${
                                   subActive
-                                    ? 'bg-gray-100 text-gray-900 font-semibold'
-                                    : 'text-gray-700 hover:bg-gray-50 font-medium'
+                                    ? 'bg-white text-gray-900 font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                                    : 'text-gray-700 hover:bg-white/70 font-medium'
                                 }`}
                               >
-                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${sub.dotClass} ${subActive ? 'opacity-100' : 'opacity-55'}`} />
+                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${sub.dotClass} ${subActive ? 'opacity-100' : 'opacity-65'}`} />
                                 <span className="truncate flex-1 text-start">{sub.label}</span>
                               </button>
                             );
@@ -368,34 +389,45 @@ export function BottomNav() {
                 </div>
               );
             })() : (
-              <div className="space-y-1.5">
+              <div className="bg-white rounded-2xl border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden divide-y divide-gray-100">
                 {/* Collapsible Product Categories accordion */}
                 <div>
                   <button
                     type="button"
                     onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                    className={`w-full min-h-[52px] flex items-center !justify-start gap-3.5 px-4 py-3 rounded-xl text-base border-0 transition-colors ${
+                    className={`w-full min-h-[58px] flex items-center !justify-start gap-3.5 px-3.5 py-3 text-[16px] border-0 transition-colors ${
                       location.includes('/category/') || location.includes('/all-products')
-                        ? 'bg-primary/10 text-primary font-semibold'
-                        : 'text-gray-800 hover:bg-gray-100/80 font-medium'
+                        ? 'bg-orange-50/60 text-gray-900 font-semibold'
+                        : 'bg-white text-gray-900 hover:bg-gray-50 font-medium'
                     }`}
                   >
-                    <Grid3X3 className={`w-5 h-5 shrink-0 ${location.includes('/category/') || location.includes('/all-products') ? 'text-primary' : 'text-gray-500'}`} />
+                    <span
+                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 15%, white)',
+                        color: 'var(--color-primary, #ff6600)',
+                      }}
+                    >
+                      <Grid3X3 className="w-[18px] h-[18px]" />
+                    </span>
                     <span className="truncate flex-1 text-start">{shopT('categories')}</span>
-                    <ChevronDown className={`w-5 h-5 shrink-0 transition-transform duration-150 ${isCategoriesOpen ? 'rotate-180' : ''} text-gray-400`} />
+                    <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-150 ${isCategoriesOpen ? 'rotate-180' : ''} text-gray-400`} />
                   </button>
                   {isCategoriesOpen && (
-                    <div className="mt-1.5 ms-5 ps-3.5 border-s-2 border-gray-200 flex flex-col gap-1 py-1">
+                    <div className="bg-gray-50/70 border-t border-gray-100 px-3 py-2 flex flex-col gap-1">
                       <button
                         type="button"
                         onClick={() => navigateCategory('all')}
-                        className={`w-full min-h-[46px] flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-[15px] transition-colors ${
+                        className={`w-full min-h-[46px] flex items-center !justify-start gap-3 px-3 py-2 rounded-xl text-[15px] border-0 transition-colors ${
                           location.includes('/all-products')
-                            ? 'bg-primary/10 text-primary font-semibold'
-                            : 'text-gray-700 hover:bg-gray-50 font-medium'
+                            ? 'bg-white text-gray-900 font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                            : 'text-gray-800 hover:bg-white/70 font-medium'
                         }`}
                       >
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-primary/70" />
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
+                        />
                         <span className="truncate flex-1 text-start">{shopT('allProducts')}</span>
                       </button>
                       {activeCategories.map((cat) => {
@@ -406,16 +438,21 @@ export function BottomNav() {
                             key={cat.id}
                             type="button"
                             onClick={() => navigateCategory(cat.id)}
-                            className={`w-full min-h-[46px] flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-[15px] transition-colors ${
+                            className={`w-full min-h-[46px] flex items-center !justify-start gap-3 px-3 py-2 rounded-xl text-[15px] border-0 transition-colors ${
                               catActive
-                                ? 'bg-primary/10 text-primary font-semibold'
-                                : 'text-gray-700 hover:bg-gray-50 font-medium'
+                                ? 'bg-white text-gray-900 font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                                : 'text-gray-700 hover:bg-white/70 font-medium'
                             }`}
                           >
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${catActive ? 'bg-primary' : 'bg-gray-300'}`} />
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: catActive ? 'var(--color-primary, #ff6600)' : '#cbd5e1' }}
+                            />
                             <span className="truncate flex-1 text-start">{catName}</span>
                             {typeof cat.productCount === 'number' && cat.productCount > 0 && (
-                              <span className="text-xs font-medium text-gray-400 tabular-nums">{cat.productCount}</span>
+                              <span className="text-xs font-semibold text-gray-500 bg-gray-200/70 px-2 py-0.5 rounded-full tabular-nums">
+                                {cat.productCount}
+                              </span>
                             )}
                           </button>
                         );
@@ -427,21 +464,27 @@ export function BottomNav() {
                 {user ? (
                   <Link href="/profile" onClick={() => setIsMenuOpen(false)}>
                     <div
-                      className={`w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base transition-colors cursor-pointer ${
+                      className={`w-full min-h-[58px] flex items-center gap-3.5 px-3.5 py-3 text-[16px] transition-colors cursor-pointer ${
                         isActive("/profile")
-                          ? 'bg-primary/10 text-primary font-semibold'
-                          : 'text-gray-800 hover:bg-gray-100/80 font-medium'
+                          ? 'bg-orange-50/60 text-gray-900 font-semibold'
+                          : 'bg-white text-gray-900 hover:bg-gray-50 font-medium'
                       }`}
                     >
-                      <User className={`w-5 h-5 shrink-0 ${isActive("/profile") ? 'text-primary' : 'text-gray-500'}`} />
-                      <span>{t('profile.title')}</span>
+                      <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <User className="w-[18px] h-[18px]" />
+                      </span>
+                      <span className="flex-1 truncate">{t('profile.title')}</span>
+                      <ChevronRight className="w-4 h-4 text-gray-300 shrink-0 rtl:rotate-180" />
                     </div>
                   </Link>
                 ) : (
                   <Link href="/auth" onClick={() => setIsMenuOpen(false)}>
-                    <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold bg-emerald-50 hover:bg-emerald-100/80 text-gray-900 border border-emerald-200/80 transition-colors cursor-pointer">
-                      <User className="w-5 h-5 shrink-0 text-gray-900" />
-                      <span>{t('login')}</span>
+                    <div className="w-full min-h-[58px] flex items-center gap-3.5 px-3.5 py-3 text-[16px] font-semibold bg-white hover:bg-gray-50 text-gray-900 transition-colors cursor-pointer">
+                      <span className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                        <User className="w-[18px] h-[18px]" />
+                      </span>
+                      <span className="flex-1 truncate">{t('login')}</span>
+                      <ChevronRight className="w-4 h-4 text-gray-300 shrink-0 rtl:rotate-180" />
                     </div>
                   </Link>
                 )}
@@ -453,77 +496,82 @@ export function BottomNav() {
 
             {/* Language selector */}
             {languageList.length > 1 && (
-              <div className="border-t border-gray-100 pt-4">
-                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-2.5 px-1">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 block mb-2 px-1">
                   {t('language')}
                 </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {languageList.map((lang) => (
-                    <button
-                      key={lang.code}
-                      type="button"
-                      onClick={() => {
-                        changeLanguage(lang.code);
-                        setIsMenuOpen(false);
-                      }}
-                      className="flex items-center justify-center min-h-[46px] px-3.5 py-2.5 rounded-xl transition-colors text-[15px] text-gray-900 border"
-                      style={
-                        currentLanguage === lang.code
-                          ? {
-                              backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
-                              borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 45%, white)',
-                              fontWeight: 600,
-                            }
-                          : { borderColor: '#e5e7eb', fontWeight: 500 }
-                      }
-                    >
-                      {lang.name}
-                    </button>
-                  ))}
+                <div className="bg-white rounded-2xl border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-2">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {languageList.map((lang) => {
+                      const active = currentLanguage === lang.code;
+                      return (
+                        <button
+                          key={lang.code}
+                          type="button"
+                          onClick={() => {
+                            changeLanguage(lang.code);
+                            setIsMenuOpen(false);
+                          }}
+                          className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl transition-all text-[15px] text-gray-900 border ${
+                            active ? 'font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.05)]' : 'bg-gray-50/80 hover:bg-gray-100 border-transparent font-medium'
+                          }`}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
+                                  borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 45%, white)',
+                                }
+                              : undefined
+                          }
+                        >
+                          {active && (
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
+                            />
+                          )}
+                          <span>{lang.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Install PWA button on storefront */}
+            {/* Install PWA card on storefront */}
             {!isOnAdminArea && !isInstalled && isMobile && (
-              <div className="border-t border-gray-100 pt-4">
-                <div
-                  className="flex items-center justify-center gap-2.5 min-h-[52px] px-4 py-3 rounded-xl border-[1.5px] text-gray-900 shadow-sm active:scale-[0.99] transition-all cursor-pointer"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 12%, white)',
-                    borderColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 45%, white)',
-                  }}
-                  onClick={() => {
-                    installApp();
-                    setIsMenuOpen(false);
-                  }}
+              <div
+                className="flex items-center gap-3.5 min-h-[60px] px-4 py-3 rounded-2xl bg-gray-900 text-white shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                onClick={() => {
+                  installApp();
+                  setIsMenuOpen(false);
+                }}
+              >
+                <span
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+                  style={{ backgroundColor: 'var(--color-primary, #ff6600)' }}
                 >
-                  <span
-                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-gray-900"
-                    style={{
-                      backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 18%, white)',
-                    }}
-                  >
-                    <Download className="h-4 w-4" />
-                  </span>
-                  <span className="font-semibold text-base">{t('pwa.installApp')}</span>
-                </div>
+                  <Download className="h-[18px] w-[18px]" />
+                </span>
+                <span className="font-semibold text-[15.5px] flex-1 truncate">{t('pwa.installApp')}</span>
+                <ChevronRight className="w-4 h-4 text-gray-400 shrink-0 rtl:rotate-180" />
               </div>
             )}
 
             {/* Logout */}
             {user && (
-              <div className="border-t border-gray-100 pt-4 pb-2">
-                <div
-                  className="flex items-center justify-center min-h-[50px] px-4 py-3 rounded-xl bg-red-50 hover:bg-red-100 text-gray-900 border border-red-200/70 transition-colors cursor-pointer"
-                  onClick={() => {
-                    logoutMutation.mutate();
-                    setIsMenuOpen(false);
-                  }}
-                >
-                  <LogOut className="h-5 w-5 me-2.5 text-gray-900" />
-                  <span className="font-semibold text-base">{t('logout')}</span>
-                </div>
+              <div
+                className="flex items-center justify-center gap-3 min-h-[54px] px-4 py-3 rounded-2xl bg-white hover:bg-red-50/40 text-gray-900 border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.99] transition-all cursor-pointer"
+                onClick={() => {
+                  logoutMutation.mutate();
+                  setIsMenuOpen(false);
+                }}
+              >
+                <span className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                  <LogOut className="h-4 w-4" />
+                </span>
+                <span className="font-semibold text-[15.5px]">{t('logout')}</span>
               </div>
             )}
           </div>
