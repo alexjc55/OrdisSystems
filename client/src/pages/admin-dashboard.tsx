@@ -3654,6 +3654,7 @@ export default function AdminDashboard() {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('tab') || 'products';
   });
+  const [settingsSection, setSettingsSection] = useState<'store' | 'delivery' | 'payments' | 'marketing' | 'system'>('store');
   
   // Set active tab and update URL
   const setActiveTab = useCallback((newTab: string) => {
@@ -5453,29 +5454,70 @@ export default function AdminDashboard() {
               .map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
+                const showSettingsSubmenu = item.id === 'store-settings' && isActive && hasPermission('canManageSettings');
+                const settingsSubItems: Array<{
+                  id: 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
+                  label: string;
+                  dotClass: string;
+                }> = [
+                  { id: 'store', label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
+                  { id: 'delivery', label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
+                  { id: 'payments', label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
+                  { id: 'marketing', label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
+                  { id: 'system', label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
+                ];
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
-                      isActive
-                        ? 'bg-primary/10 text-primary font-semibold'
-                        : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
-                    }`}
-                  >
-                    <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
-                    <span className="truncate flex-1 text-start">{item.label}</span>
-                    {item.badge !== undefined && (
-                      <span
-                        className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
-                          isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
+                  <div key={item.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full flex items-center !justify-start gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors duration-150 ${
+                        isActive
+                          ? 'bg-primary/10 text-primary font-semibold'
+                          : 'text-gray-600 hover:bg-gray-100/80 hover:text-gray-900 font-medium'
+                      }`}
+                    >
+                      <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-primary' : 'text-gray-500'}`} />
+                      <span className="truncate flex-1 text-start">{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                            isActive ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                      {item.id === 'store-settings' && hasPermission('canManageSettings') && (
+                        <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${isActive ? 'rotate-180 text-primary' : 'text-gray-400'}`} />
+                      )}
+                    </button>
+                    {showSettingsSubmenu && (
+                      <div className="mt-1 ms-4 ps-3 border-s border-gray-200 flex flex-col gap-0.5 mb-1">
+                        {settingsSubItems.map((sub) => {
+                          const isSubActive = settingsSection === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => {
+                                setSettingsSection(sub.id);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className={`w-full flex items-center !justify-start gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                                isSubActive
+                                  ? 'bg-gray-100 text-gray-900 font-semibold'
+                                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium'
+                              }`}
+                            >
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
+                              <span className="truncate flex-1 text-start">{sub.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
-                  </button>
+                  </div>
                 );
               })}
           </nav>
@@ -7721,90 +7763,74 @@ export default function AdminDashboard() {
 
           {/* Store Settings */}
           {hasPermission("canManageSettings") && (
-            <TabsContent value="store-settings" className="space-y-4 sm:space-y-6">
-              <Card>
-                <CardHeader>
-                  <div className={isRTL ? 'text-right' : 'text-left'}>
-                    <CardTitle className={`text-lg sm:text-xl flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                      <Settings className="h-5 w-5" />
-                      {currentLanguage === 'ru' && 'Настройки магазина'}
-                      {currentLanguage === 'en' && 'Store Settings'}
-                      {currentLanguage === 'he' && 'הגדרות חנות'}
-                      {currentLanguage === 'ar' && 'إعدادات المتجر'}
-                    </CardTitle>
-                    <CardDescription className={`text-sm ${isRTL ? 'text-right' : 'text-left'}`}>
-                      {currentLanguage === 'ru' && 'Управление основными настройками магазина, контактной информацией и внешним видом'}
-                      {currentLanguage === 'en' && 'Manage basic store settings, contact information and appearance'}
-                      {currentLanguage === 'he' && 'ניהול הגדרות בסיסיות של החנות, מידע ליצירת קשר ומראה חיצוני'}
-                      {currentLanguage === 'ar' && 'إدارة إعدادات المتجر الأساسية ومعلومات الاتصال والمظهر'}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <StoreSettingsForm 
-                    storeSettings={storeSettings} 
-                    onSubmit={(data) => updateStoreSettingsMutation.mutate(data)}
-                    isLoading={updateStoreSettingsMutation.isPending}
-                    testEmailMutation={testEmailMutation}
-                  />
-                </CardContent>
-              </Card>
-              
-              {/* Loyalty Settings Section */}
-              <LoyaltySettingsCard isRTL={isRTL} currentLanguage={currentLanguage} />
+            <TabsContent value="store-settings" className="space-y-5">
+              {/* Mobile sub-navigation pills (desktop uses sidebar submenu) */}
+              <div className="flex md:hidden gap-1.5 overflow-x-auto pb-1">
+                {([
+                  { id: 'store', label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
+                  { id: 'delivery', label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
+                  { id: 'payments', label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
+                  { id: 'marketing', label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
+                  { id: 'system', label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
+                ] as const).map((sub) => {
+                  const isSubActive = settingsSection === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setSettingsSection(sub.id)}
+                      className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                        isSubActive
+                          ? 'bg-gray-900 text-white border-gray-900'
+                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${sub.dotClass}`} />
+                      {sub.label}
+                    </button>
+                  );
+                })}
+              </div>
 
+              {/* Main Store Settings Form (kept mounted so unsaved edits persist across sub-sections) */}
+              <div className={settingsSection === 'system' ? 'hidden' : 'space-y-5'}>
+                <StoreSettingsForm
+                  storeSettings={storeSettings}
+                  onSubmit={(data) => updateStoreSettingsMutation.mutate(data)}
+                  isLoading={updateStoreSettingsMutation.isPending}
+                  testEmailMutation={testEmailMutation}
+                  activeGroup={settingsSection === 'system' ? 'store' : settingsSection}
+                />
+              </div>
+
+              {/* Loyalty Settings Section (shown under Delivery & Payments) */}
+              <div className={settingsSection === 'payments' ? '' : 'hidden'}>
+                <LoyaltySettingsCard isRTL={isRTL} currentLanguage={currentLanguage} />
+              </div>
+
+              {/* System Management, Catalog Import & Danger Zone (shown under System) */}
+              <div className={settingsSection === 'system' ? 'space-y-5' : 'hidden'}>
               {/* System Management Section */}
-              <Card>
-                <CardHeader>
+              <Card className="border border-gray-200/80 border-s-4 border-s-slate-400/80 rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)] bg-white overflow-hidden">
+                <CardHeader className="pb-4">
                   <div className={isRTL ? 'text-right' : 'text-left'}>
-                    <CardTitle className={`text-lg sm:text-xl flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                      <Settings className="h-5 w-5" />
-                      {(() => {
-                        const systemSettingsText = adminT('settings.systemSettings');
-                        console.log('Admin Dashboard - systemSettings translation:', {
-                          key: 'settings.systemSettings',
-                          result: systemSettingsText,
-                          currentLanguage: i18n.language,
-                          adminTFunction: typeof adminT
-                        });
-                        return systemSettingsText;
-                      })()}
+                    <CardTitle className={`text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2.5 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                      <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <Settings className="h-4 w-4" />
+                      </span>
+                      {adminT('settings.systemSettings')}
                     </CardTitle>
-                    <CardDescription className={`text-sm ${isRTL ? 'text-right' : 'text-left'}`}>
-                      {(() => {
-                        const systemDescriptionText = adminT('settings.systemDescription');
-                        console.log('Admin Dashboard - systemDescription translation:', {
-                          key: 'settings.systemDescription',
-                          result: systemDescriptionText,
-                          currentLanguage: i18n.language
-                        });
-                        return systemDescriptionText;
-                      })()}
+                    <CardDescription className={`text-sm text-gray-500 mt-1 ${isRTL ? 'text-right' : 'text-left'}`}>
+                      {adminT('settings.systemDescription')}
                     </CardDescription>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Cache Management Section */}
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-medium">{(() => {
-                      const cacheManagementText = adminT('settings.cacheManagement');
-                      console.log('Admin Dashboard - cacheManagement translation:', {
-                        key: 'settings.cacheManagement',
-                        result: cacheManagementText,
-                        currentLanguage: i18n.language
-                      });
-                      return cacheManagementText;
-                    })()}</h3>
+                  <div className="space-y-3 pb-6 border-b border-gray-100">
+                    <h3 className="text-base font-semibold text-gray-900">{adminT('settings.cacheManagement')}</h3>
                     <p className="text-sm text-gray-600">
-                      {(() => {
-                        const cacheDescriptionText = adminT('settings.cacheDescription');
-                        console.log('Admin Dashboard - cacheDescription translation:', {
-                          key: 'settings.cacheDescription',
-                          result: cacheDescriptionText,
-                          currentLanguage: i18n.language
-                        });
-                        return cacheDescriptionText;
-                      })()}
+                      {adminT('settings.cacheDescription')}
                     </p>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <AdminCacheBuster />
@@ -7815,26 +7841,10 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* Image Optimization Section */}
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-medium">📸 {(() => {
-                      const imageOptimizationText = adminT('settings.imageOptimization');
-                      console.log('Admin Dashboard - imageOptimization translation:', {
-                        key: 'settings.imageOptimization',
-                        result: imageOptimizationText,
-                        currentLanguage: i18n.language
-                      });
-                      return imageOptimizationText;
-                    })()}</h3>
+                  <div className="space-y-3 pb-6 border-b border-gray-100">
+                    <h3 className="text-base font-semibold text-gray-900">📸 {adminT('settings.imageOptimization')}</h3>
                     <p className="text-sm text-gray-600">
-                      {(() => {
-                        const imageOptimizationDescriptionText = adminT('settings.imageOptimizationDescription');
-                        console.log('Admin Dashboard - imageOptimizationDescription translation:', {
-                          key: 'settings.imageOptimizationDescription',
-                          result: imageOptimizationDescriptionText,
-                          currentLanguage: i18n.language
-                        });
-                        return imageOptimizationDescriptionText;
-                      })()}
+                      {adminT('settings.imageOptimizationDescription')}
                     </p>
                     
                     {optimizationResults && (
@@ -8168,6 +8178,7 @@ export default function AdminDashboard() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              </div>
             </TabsContent>
           )}
 
@@ -11492,11 +11503,12 @@ function CategoryFormDialog({ open, onClose, category, onSubmit }: any) {
 }
 
 // Store Settings Form Component
-function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutation }: {
+function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutation, activeGroup = 'all' }: {
   storeSettings: any;
   onSubmit: (data: any) => void;
   isLoading: boolean;
   testEmailMutation: any;
+  activeGroup?: 'store' | 'delivery' | 'payments' | 'marketing' | 'all';
 }) {
   const { t: adminT } = useAdminTranslation();
   const { hasAnyProvider, isProviderEnabled } = usePaymentProviderAvailability();
@@ -11518,6 +11530,19 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
   const [isTrackingCodeOpen, setIsTrackingCodeOpen] = useState(false);
   const [isAdvertisingFeedsOpen, setIsAdvertisingFeedsOpen] = useState(false);
   const prevStoreSettingsRef = useRef<any>(null);
+
+  // Auto-open the primary section when navigating to a settings sub-group
+  useEffect(() => {
+    if (activeGroup === 'store') {
+      setIsBasicInfoOpen(true);
+    } else if (activeGroup === 'delivery') {
+      setIsWorkingHoursOpen(true);
+    } else if (activeGroup === 'payments') {
+      setIsDeliveryPaymentOpen(true);
+    } else if (activeGroup === 'marketing') {
+      setIsEmailNotificationsOpen(true);
+    }
+  }, [activeGroup]);
 
   const queryClient = useQueryClient();
 
@@ -12041,9 +12066,9 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
 
         
         onSubmit(finalData);
-      })} className={`space-y-8 ${isRTL ? 'rtl' : 'ltr'}`}>
+      })} className={`space-y-5 ${isRTL ? 'rtl' : 'ltr'}`}>
         {/* {adminT('storeSettings.basicInfo')} */}
-        <Collapsible open={isBasicInfoOpen} onOpenChange={setIsBasicInfoOpen} className="space-y-6">
+        <Collapsible open={isBasicInfoOpen} onOpenChange={setIsBasicInfoOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-orange-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'store' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -12344,7 +12369,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* Описание и контакты */}
-        <Collapsible open={isContactsOpen} onOpenChange={setIsContactsOpen} className="space-y-6">
+        <Collapsible open={isContactsOpen} onOpenChange={setIsContactsOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-orange-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'store' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -12405,7 +12430,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
 
 
         {/* Language Settings */}
-        <Collapsible open={isLanguageSettingsOpen} onOpenChange={setIsLanguageSettingsOpen} className="space-y-6">
+        <Collapsible open={isLanguageSettingsOpen} onOpenChange={setIsLanguageSettingsOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-orange-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'store' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -12576,7 +12601,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* Быстрые кнопки мобильного меню */}
-        <Collapsible open={isMobileQuickButtonsOpen} onOpenChange={setIsMobileQuickButtonsOpen} className="space-y-6">
+        <Collapsible open={isMobileQuickButtonsOpen} onOpenChange={setIsMobileQuickButtonsOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-orange-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'store' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
@@ -12630,7 +12655,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* Часы работы */}
-        <Collapsible open={isWorkingHoursOpen} onOpenChange={setIsWorkingHoursOpen} className="space-y-6">
+        <Collapsible open={isWorkingHoursOpen} onOpenChange={setIsWorkingHoursOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-blue-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'delivery' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -12917,7 +12942,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* Email Notifications Section */}
-        <Collapsible open={isEmailNotificationsOpen} onOpenChange={setIsEmailNotificationsOpen} className="space-y-6">
+        <Collapsible open={isEmailNotificationsOpen} onOpenChange={setIsEmailNotificationsOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-violet-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'marketing' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -13238,7 +13263,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* {adminT('storeSettings.deliveryPayment')} */}
-        <Collapsible open={isDeliveryPaymentOpen} onOpenChange={setIsDeliveryPaymentOpen} className="space-y-6">
+        <Collapsible open={isDeliveryPaymentOpen} onOpenChange={setIsDeliveryPaymentOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-emerald-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'payments' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -14541,7 +14566,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* {adminT('storeSettings.trackingCode')} */}
-        <Collapsible open={isTrackingCodeOpen} onOpenChange={setIsTrackingCodeOpen} className="space-y-6">
+        <Collapsible open={isTrackingCodeOpen} onOpenChange={setIsTrackingCodeOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-violet-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'marketing' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -14799,7 +14824,7 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         </Collapsible>
 
         {/* Advertising Feeds Section */}
-        <Collapsible open={isAdvertisingFeedsOpen} onOpenChange={setIsAdvertisingFeedsOpen} className="space-y-6">
+        <Collapsible open={isAdvertisingFeedsOpen} onOpenChange={setIsAdvertisingFeedsOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-violet-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'marketing' ? 'hidden' : ''}`}>
           <CollapsibleTrigger asChild>
             <Button 
               variant="ghost" 
@@ -15145,15 +15170,20 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           </CollapsibleContent>
         </Collapsible>
 
-        <div className="flex justify-center">
-          <Button 
-            type="submit" 
-            disabled={isLoading}
-            className="bg-primary text-white hover:bg-primary hover:shadow-lg hover:shadow-black/30 transition-shadow duration-200"
-          >
-            <Save className="mr-2 h-4 w-4" />
-            {isLoading ? adminT('common.loading') : adminT('settings.saveSettings')}
-          </Button>
+        <div className="sticky bottom-4 z-20 pt-2">
+          <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/95 backdrop-blur border border-gray-200/90 rounded-2xl px-5 py-3.5 shadow-lg ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
+            <span className="text-xs sm:text-sm text-gray-500">
+              {adminT('settings.saveHint')}
+            </span>
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              className="bg-primary text-white hover:bg-primary/90 rounded-xl h-10 px-5 font-medium shadow-sm transition-colors w-full sm:w-auto gap-2"
+            >
+              <Save className="h-4 w-4" />
+              {isLoading ? adminT('common.loading') : adminT('settings.saveSettings')}
+            </Button>
+          </div>
         </div>
       </form>
     </Form>
