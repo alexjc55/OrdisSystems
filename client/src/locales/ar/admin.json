@@ -115,6 +115,8 @@
     "images": "صور",
     "errors": "أخطاء",
     "spaceSavings": "توفير المساحة",
+    "optimizedCount": "الصور المحسّنة",
+    "thumbnailsCreated": "الصور المصغّرة المنشأة",
     "optimizing": "جاري التحسين",
     "optimizeAllImages": "تحسين جميع الصور",
     "optimizationDetails": "ينشئ نسخ مضغوطة (800px) وصور مصغرة (200px) لجميع الصور المرفوعة. توفير المساحة: 50-80% من الحجم الأصلي.",

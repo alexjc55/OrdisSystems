@@ -25,6 +25,27 @@ async function optimizeImage(inputPath: string, outputPath: string, quality: num
   }
 }
 
+async function optimizeImagePng(inputPath: string, outputPath: string, maxWidth: number = 800): Promise<void> {
+  try {
+    await sharp(inputPath)
+      .resize(maxWidth, null, { withoutEnlargement: true, fit: 'inside' })
+      .png({ compressionLevel: 6 })
+      .toFile(outputPath);
+  } catch (error) {
+    console.error('PNG optimization failed:', error);
+    fs.copyFileSync(inputPath, outputPath);
+  }
+}
+
+async function isPngImage(inputPath: string): Promise<boolean> {
+  try {
+    const metadata = await sharp(inputPath).metadata();
+    return metadata.format === 'png';
+  } catch {
+    return path.extname(inputPath).toLowerCase() === '.png';
+  }
+}
+
 async function generateThumbnail(inputPath: string, outputPath: string, size: number = 200): Promise<void> {
   try {
     await sharp(inputPath)
@@ -120,4 +141,4 @@ export async function processUploadedImage(req: any, res: any, next: any) {
   }
 }
 
-export { optimizeImage, generateThumbnail, uploadsDir, optimizedDir, thumbnailsDir };
+export { optimizeImage, optimizeImagePng, isPngImage, generateThumbnail, uploadsDir, optimizedDir, thumbnailsDir };

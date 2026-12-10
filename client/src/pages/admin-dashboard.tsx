@@ -4089,6 +4089,14 @@ export default function AdminDashboard() {
     gcTime: 3 * 60 * 1000, // 3 minutes
   });
 
+  // Expand desktop page width while inside admin panel so left sidebar + workspace fit comfortably
+  useEffect(() => {
+    document.body.classList.add('admin-wide-layout');
+    return () => {
+      document.body.classList.remove('admin-wide-layout');
+    };
+  }, []);
+
   // Image optimization mutation
   const optimizeImagesMutation = useMutation({
     mutationFn: async () => {
@@ -4110,7 +4118,7 @@ export default function AdminDashboard() {
       setOptimizationResults(data);
       toast({
         title: "🎉 Оптимизация завершена!",
-        description: `Обработано: ${data.processed} из ${data.totalFiles} изображений. Экономия: ${data.totalSavingsMB}MB`,
+        description: `${adminT('settings.optimizedCount')}: ${data.optimizedCount ?? data.processed}, ${adminT('settings.thumbnailsCreated')}: ${data.thumbnailsCreated ?? 0}. ${adminT('settings.spaceSavings')}: ${data.totalSavingsMB}MB`,
       });
     },
     onError: (error: any) => {
@@ -7834,6 +7842,8 @@ export default function AdminDashboard() {
                         <h4 className="text-sm font-medium text-green-800 mb-2">{adminT('settings.lastOptimizationResults')}:</h4>
                         <div className="text-sm text-green-700 space-y-1">
                           <p>• {adminT('settings.processed')}: {optimizationResults.processed} {adminT('settings.of')} {optimizationResults.totalFiles} {adminT('settings.images')}</p>
+                          <p>• {adminT('settings.optimizedCount')}: {optimizationResults.optimizedCount ?? optimizationResults.processed}</p>
+                          <p>• {adminT('settings.thumbnailsCreated')}: {optimizationResults.thumbnailsCreated ?? 0}</p>
                           <p>• {adminT('settings.errors')}: {optimizationResults.errors}</p>
                           <p>• {adminT('settings.spaceSavings')}: {optimizationResults.totalSavingsMB} MB ({optimizationResults.totalSavingsKB} KB)</p>
                         </div>

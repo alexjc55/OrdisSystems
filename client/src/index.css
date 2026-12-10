@@ -242,6 +242,15 @@ button:focus,
     margin: 0 auto;
     background-color: var(--color-white);
   }
+
+  /* Wider desktop workspace for admin panel with left sidebar */
+  body.admin-wide-layout,
+  body.admin-wide-layout[data-scroll-locked],
+  body.admin-wide-layout[data-scroll-locked="1"],
+  body.admin-wide-layout[data-scroll-locked="true"] {
+    max-width: 1360px !important;
+    margin: 0 auto !important;
+  }
   
   /* Full-width footer override */
   .full-width-footer {

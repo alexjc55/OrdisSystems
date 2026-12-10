@@ -2,7 +2,7 @@ import { Router } from "express";
 import { storage } from "../storage";
 import { isAuthenticated } from "../middleware/auth-guard";
 import { clearCachePattern } from "../middleware/cache";
-import { upload, processUploadedImage, optimizeImage, generateThumbnail, optimizedDir, thumbnailsDir } from "../middleware/upload";
+import { upload, processUploadedImage, optimizeImage, optimizeImagePng, isPngImage, generateThumbnail, optimizedDir, thumbnailsDir } from "../middleware/upload";
 import { insertCategorySchema, insertProductSchema, insertProductBranchAvailabilitySchema } from "@shared/schema";
 import { BRANCHES_ENABLED } from "../config";
 import { z } from "zod";
@@ -599,39 +599,114 @@ router.delete('/products/:id', isAuthenticated, async (req: any, res) => {
 
 router.post('/admin/optimize-images', isAuthenticated, async (req: any, res) => {
   try {
-    const userId = req.user.id;
     const user = req.user;
     if (!user || user.role !== 'admin') {
       return res.status(403).json({ message: "Только администраторы могут оптимизировать изображения" });
     }
     const imagesDir = path.join(process.cwd(), 'uploads', 'images');
-    if (!fs.existsSync(imagesDir)) {
-      return res.json({ message: "Папка изображений не найдена", processed: 0, errors: 0 });
-    }
-    const files = fs.readdirSync(imagesDir).filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file));
-    let processed = 0, errors = 0, totalSavings = 0;
-    console.log(`🔄 Начинаем оптимизацию ${files.length} изображений...`);
-    for (const file of files) {
+    [optimizedDir, thumbnailsDir].forEach((dir) => {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+    });
+
+    const imageFiles = fs.existsSync(imagesDir)
+      ? fs.readdirSync(imagesDir).filter((file) => /\.(jpg|jpeg|png|gif|webp)$/i.test(file))
+      : [];
+
+    let processed = 0;
+    let optimizedCount = 0;
+    let thumbnailsCreated = 0;
+    let errors = 0;
+    let totalSavings = 0;
+    const seenBaseNames = new Set<string>();
+
+    console.log(`🔄 Начинаем оптимизацию ${imageFiles.length} исходных изображений и проверку миниатюр...`);
+
+    // Pass 1: Optimize missing 800px versions & generate missing 200px thumbnails from uploads/images
+    for (const file of imageFiles) {
       try {
         const originalPath = path.join(imagesDir, file);
         const nameWithoutExt = path.parse(file).name;
-        const optimizedPath = path.join(optimizedDir, `${nameWithoutExt}.jpg`);
+        seenBaseNames.add(nameWithoutExt);
+
+        const isPng = await isPngImage(originalPath);
+        const outputExt = isPng ? 'png' : 'jpg';
+        const optimizedPath = path.join(optimizedDir, `${nameWithoutExt}.${outputExt}`);
         const thumbnailPath = path.join(thumbnailsDir, `${nameWithoutExt}.jpg`);
-        if (fs.existsSync(optimizedPath) && fs.existsSync(thumbnailPath)) continue;
-        const originalSize = fs.statSync(originalPath).size;
-        await optimizeImage(originalPath, optimizedPath, 80, 800);
-        await generateThumbnail(originalPath, thumbnailPath, 200);
-        const optimizedSize = fs.statSync(optimizedPath).size;
-        const savings = originalSize - optimizedSize;
-        totalSavings += savings;
-        console.log(`✅ ${file}: ${(originalSize / 1024).toFixed(1)}KB → ${(optimizedSize / 1024).toFixed(1)}KB (${((savings / originalSize) * 100).toFixed(1)}% экономии)`);
-        processed++;
+
+        let didWork = false;
+
+        if (!fs.existsSync(optimizedPath)) {
+          const originalSize = fs.statSync(originalPath).size;
+          if (isPng) {
+            await optimizeImagePng(originalPath, optimizedPath, 800);
+          } else {
+            await optimizeImage(originalPath, optimizedPath, 80, 800);
+          }
+          const optimizedSize = fs.statSync(optimizedPath).size;
+          const savings = Math.max(0, originalSize - optimizedSize);
+          totalSavings += savings;
+          optimizedCount++;
+          didWork = true;
+          console.log(`✅ Оптимизировано ${file}: ${(originalSize / 1024).toFixed(1)}KB → ${(optimizedSize / 1024).toFixed(1)}KB`);
+        }
+
+        if (!fs.existsSync(thumbnailPath)) {
+          await generateThumbnail(originalPath, thumbnailPath, 200);
+          thumbnailsCreated++;
+          didWork = true;
+          console.log(`🖼️ Создана миниатюра: ${nameWithoutExt}.jpg`);
+        }
+
+        if (didWork) {
+          processed++;
+        }
       } catch (error) {
         console.error(`❌ Ошибка обработки ${file}:`, error);
         errors++;
       }
     }
-    res.json({ message: `Оптимизация завершена`, processed, errors, totalFiles: files.length, totalSavingsKB: Math.round(totalSavings / 1024), totalSavingsMB: (totalSavings / (1024 * 1024)).toFixed(2) });
+
+    // Pass 2: Generate missing thumbnails for any already-optimized JPEG/WebP images
+    // (covers legacy/migrated stores where uploads/optimized exists without uploads/images)
+    let optimizedOnlyCount = 0;
+    if (fs.existsSync(optimizedDir)) {
+      const optimizedFiles = fs
+        .readdirSync(optimizedDir)
+        .filter((file) => /\.(jpg|jpeg|webp)$/i.test(file));
+
+      for (const file of optimizedFiles) {
+        const nameWithoutExt = path.parse(file).name;
+        if (seenBaseNames.has(nameWithoutExt)) continue;
+        optimizedOnlyCount++;
+        const thumbnailPath = path.join(thumbnailsDir, `${nameWithoutExt}.jpg`);
+        if (fs.existsSync(thumbnailPath)) continue;
+
+        try {
+          const sourcePath = path.join(optimizedDir, file);
+          await generateThumbnail(sourcePath, thumbnailPath, 200);
+          thumbnailsCreated++;
+          processed++;
+          console.log(`🖼️ Создана миниатюра из optimized: ${nameWithoutExt}.jpg`);
+        } catch (error) {
+          console.error(`❌ Ошибка создания миниатюры для ${file}:`, error);
+          errors++;
+        }
+      }
+    }
+
+    const totalFiles = imageFiles.length + optimizedOnlyCount;
+    res.json({
+      message: `Оптимизация завершена`,
+      processed,
+      optimizedCount,
+      thumbnailsCreated,
+      errors,
+      totalFiles,
+      totalSavingsKB: Math.round(totalSavings / 1024),
+      totalSavingsMB: (totalSavings / (1024 * 1024)).toFixed(2),
+    });
   } catch (error) {
     console.error("Ошибка массовой оптимизации:", error);
     res.status(500).json({ message: "Ошибка при оптимизации изображений" });
