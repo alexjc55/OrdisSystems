@@ -1731,14 +1731,6 @@ export default function ThemeManager() {
                         fieldName="showTitleDescription"
                       />
 
-                      <VisualToggleButton 
-                        isEnabled={visualSettings.showInfoBlocks}
-                        onToggle={() => setVisualSettings(prev => ({ ...prev, showInfoBlocks: !prev.showInfoBlocks }))}
-                        label={adminT("themes.infoBlocks")}
-                        description={adminT("themes.infoBlocksDescription")}
-                        fieldName="showInfoBlocks"
-                      />
-
                     </div>
 
                     {/* Category Display Style */}
@@ -1831,14 +1823,6 @@ export default function ThemeManager() {
                   <div>
                     <h4 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b">{adminT("themes.additionalFeatures")}</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <VisualToggleButton 
-                        isEnabled={visualSettings.showSpecialOffers}
-                        onToggle={() => setVisualSettings(prev => ({ ...prev, showSpecialOffers: !prev.showSpecialOffers }))}
-                        label={adminT("themes.specialOffers")}
-                        description={adminT("themes.specialOffersDescription")}
-                        fieldName="showSpecialOffers"
-                      />
-
                       <VisualToggleButton 
                         isEnabled={visualSettings.showWhatsAppChat}
                         onToggle={() => setVisualSettings(prev => ({ ...prev, showWhatsAppChat: !prev.showWhatsAppChat }))}
@@ -2010,20 +1994,12 @@ export default function ThemeManager() {
                     </div>
                   </div>
 
-                  {/* Bottom Banners */}
+                  {/* Bottom Banners images & links (visibility controlled in HomeBlocksEditor above) */}
+                  {visualSettings.showBottomBanners && (
                   <div>
                     <h4 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b">{adminT("themes.bottomBanners")}</h4>
                     <div className="space-y-4">
-                      <VisualToggleButton 
-                        isEnabled={visualSettings.showBottomBanners}
-                        onToggle={() => setVisualSettings(prev => ({ ...prev, showBottomBanners: !prev.showBottomBanners }))}
-                        label={adminT("themes.showBottomBanners")}
-                        description={adminT("themes.showBottomBannersDescription")}
-                        fieldName="showBottomBanners"
-                      />
-
-                      {visualSettings.showBottomBanners && (
-                        <div className="mt-4 p-4 bg-gray-50 rounded-lg space-y-4">
+                        <div className="p-4 bg-gray-50 rounded-lg space-y-4">
                           <h5 className="text-sm font-medium text-gray-800">{adminT("themes.bottomBannerSettings")}</h5>
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2094,9 +2070,9 @@ export default function ThemeManager() {
                             {adminT('themes.bottomBannerImageSize')}
                           </div>
                         </div>
-                      )}
                     </div>
                   </div>
+                  )}
                 </TabsContent>
 
 
@@ -2728,14 +2704,6 @@ export default function ThemeManager() {
                         description={adminT('themes.titleDescriptionDesc')}
                         fieldName="showTitleDescription"
                       />
-
-                      <VisualToggleButton 
-                        isEnabled={editVisualSettings.showInfoBlocks}
-                        onToggle={() => setEditVisualSettings(prev => ({ ...prev, showInfoBlocks: !prev.showInfoBlocks }))}
-                        label={adminT('themes.infoBlocks')}
-                        description={adminT('themes.infoBlocksDescription')}
-                        fieldName="showInfoBlocks"
-                      />
                     </div>
 
                     {/* Category Display Style */}
@@ -2828,14 +2796,6 @@ export default function ThemeManager() {
                   <div>
                     <h4 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b">{adminT('themes.additionalFeatures')}</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <VisualToggleButton 
-                        isEnabled={editVisualSettings.showSpecialOffers}
-                        onToggle={() => setEditVisualSettings(prev => ({ ...prev, showSpecialOffers: !prev.showSpecialOffers }))}
-                        label={adminT('themes.specialOffers')}
-                        description={adminT('themes.specialOffersDescription')}
-                        fieldName="showSpecialOffers"
-                      />
-
                       <VisualToggleButton 
                         isEnabled={editVisualSettings.showWhatsAppChat}
                         onToggle={() => setEditVisualSettings(prev => ({ ...prev, showWhatsAppChat: !prev.showWhatsAppChat }))}
@@ -3007,20 +2967,12 @@ export default function ThemeManager() {
                     </div>
                   </div>
 
-                  {/* Нижние баннеры */}
+                  {/* Нижние баннеры — картинки и ссылки (видимость управляется в редакторе блоков выше) */}
+                  {editVisualSettings.showBottomBanners && (
                   <div>
                     <h4 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b">{adminT('themes.bottomBanners')}</h4>
                     <div className="space-y-4">
-                      <VisualToggleButton 
-                        isEnabled={editVisualSettings.showBottomBanners}
-                        onToggle={() => setEditVisualSettings(prev => ({ ...prev, showBottomBanners: !prev.showBottomBanners }))}
-                        label={adminT('themes.showBottomBanners')}
-                        description={adminT('themes.showBottomBannersDescription')}
-                        fieldName="showBottomBanners"
-                      />
-
-                      {editVisualSettings.showBottomBanners && (
-                        <div className="mt-4 p-4 bg-gray-50 rounded-lg space-y-4">
+                        <div className="p-4 bg-gray-50 rounded-lg space-y-4">
                           <h5 className="text-sm font-medium text-gray-800">{adminT('themes.bottomBannersSettings')}</h5>
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -3091,9 +3043,9 @@ export default function ThemeManager() {
                             {adminT('themes.bottomBannerImageSize')}
                           </div>
                         </div>
-                      )}
                     </div>
                   </div>
+                  )}
                 </TabsContent>
 
 
