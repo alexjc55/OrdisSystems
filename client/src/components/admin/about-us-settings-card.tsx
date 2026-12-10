@@ -23,7 +23,7 @@ export function AboutUsSettingsCard({
   adminT,
   visible,
 }: AboutUsSettingsCardProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
