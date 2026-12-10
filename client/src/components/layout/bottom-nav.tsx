@@ -174,10 +174,10 @@ export function BottomNav() {
     const quickButtons: string[] = (storeSettings as any)?.mobileQuickButtons || [];
 
     const BUTTON_CONFIG: Record<string, { label: () => string; icon: React.ReactNode; classes: string; perm: string }> = {
-      orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-5 w-5 shrink-0 text-blue-600" />,    classes: 'bg-blue-50/90 text-gray-900 border-blue-200/80 hover:bg-blue-100/70',       perm: 'canManageOrders' },
-      products:   { label: () => adminT('tabs.products'),   icon: <Package       className="h-5 w-5 shrink-0 text-emerald-600" />, classes: 'bg-emerald-50/90 text-gray-900 border-emerald-200/80 hover:bg-emerald-100/70', perm: 'canManageProducts' },
-      categories: { label: () => adminT('tabs.categories'), icon: <Tag           className="h-5 w-5 shrink-0 text-violet-600" />,  classes: 'bg-violet-50/90 text-gray-900 border-violet-200/80 hover:bg-violet-100/70',   perm: 'canManageCategories' },
-      users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-5 w-5 shrink-0 text-cyan-600" />,    classes: 'bg-cyan-50/90 text-gray-900 border-cyan-200/80 hover:bg-cyan-100/70',           perm: 'canViewUsers' },
+      orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-blue-50/90 text-gray-900 border-blue-200/80 hover:bg-blue-100/70',       perm: 'canManageOrders' },
+      products:   { label: () => adminT('tabs.products'),   icon: <Package       className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-emerald-50/90 text-gray-900 border-emerald-200/80 hover:bg-emerald-100/70', perm: 'canManageProducts' },
+      categories: { label: () => adminT('tabs.categories'), icon: <Tag           className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-violet-50/90 text-gray-900 border-violet-200/80 hover:bg-violet-100/70',   perm: 'canManageCategories' },
+      users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-5 w-5 shrink-0 text-gray-900" />, classes: 'bg-cyan-50/90 text-gray-900 border-cyan-200/80 hover:bg-cyan-100/70',           perm: 'canViewUsers' },
     };
 
     type QuickItem = {
@@ -195,7 +195,7 @@ export function BottomNav() {
       itemsList.push({
         key: 'admin-panel',
         label: t('admin'),
-        icon: <Settings className="h-5 w-5 shrink-0" style={{ color: 'var(--color-primary, #ff6600)' }} />,
+        icon: <Settings className="h-5 w-5 shrink-0 text-gray-900" />,
         classes: 'text-gray-900',
         style: {
           backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 10%, white)',
@@ -213,7 +213,7 @@ export function BottomNav() {
       itemsList.push({
         key: 'analytics',
         label: adminT('analytics.title'),
-        icon: <BarChart3 className="h-5 w-5 shrink-0 text-purple-600" />,
+        icon: <BarChart3 className="h-5 w-5 shrink-0 text-gray-900" />,
         classes: 'bg-purple-50 text-gray-900 border-purple-200/80 hover:bg-purple-100/70',
         onClick: () => {
           setIsMenuOpen(false);
@@ -440,7 +440,7 @@ export function BottomNav() {
                 ) : (
                   <Link href="/auth" onClick={() => setIsMenuOpen(false)}>
                     <div className="w-full min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold bg-emerald-50 hover:bg-emerald-100/80 text-gray-900 border border-emerald-200/80 transition-colors cursor-pointer">
-                      <User className="w-5 h-5 shrink-0 text-emerald-600" />
+                      <User className="w-5 h-5 shrink-0 text-gray-900" />
                       <span>{t('login')}</span>
                     </div>
                   </Link>
@@ -499,10 +499,9 @@ export function BottomNav() {
                   }}
                 >
                   <span
-                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-gray-900"
                     style={{
                       backgroundColor: 'color-mix(in srgb, var(--color-primary, #ff6600) 18%, white)',
-                      color: 'var(--color-primary, #ff6600)',
                     }}
                   >
                     <Download className="h-4 w-4" />
@@ -522,7 +521,7 @@ export function BottomNav() {
                     setIsMenuOpen(false);
                   }}
                 >
-                  <LogOut className="h-5 w-5 me-2.5 text-red-600" />
+                  <LogOut className="h-5 w-5 me-2.5 text-gray-900" />
                   <span className="font-semibold text-base">{t('logout')}</span>
                 </div>
               </div>
