@@ -174,22 +174,22 @@ export function BottomNav() {
     const quickButtons: string[] = (storeSettings as any)?.mobileQuickButtons || [];
     if (quickButtons.length === 0) return null;
 
-    const BUTTON_CONFIG: Record<string, { label: () => string; icon: React.ReactNode; color: string; perm: string }> = {
-      orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-5 w-5 shrink-0" />, color: '#2563eb', perm: 'canManageOrders' },
-      products:   { label: () => adminT('tabs.products'),   icon: <Package       className="h-5 w-5 shrink-0" />, color: '#16a34a', perm: 'canManageProducts' },
-      categories: { label: () => adminT('tabs.categories'), icon: <Tag           className="h-5 w-5 shrink-0" />, color: '#9333ea', perm: 'canManageCategories' },
-      users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-5 w-5 shrink-0" />, color: '#0891b2', perm: 'canViewUsers' },
+    const BUTTON_CONFIG: Record<string, { label: () => string; icon: React.ReactNode; classes: string; perm: string }> = {
+      orders:     { label: () => adminT('tabs.orders'),     icon: <ClipboardList className="h-5 w-5 shrink-0" />, classes: 'bg-blue-50/90 text-blue-700 border-blue-200/80 hover:bg-blue-100/70',       perm: 'canManageOrders' },
+      products:   { label: () => adminT('tabs.products'),   icon: <Package       className="h-5 w-5 shrink-0" />, classes: 'bg-emerald-50/90 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70', perm: 'canManageProducts' },
+      categories: { label: () => adminT('tabs.categories'), icon: <Tag           className="h-5 w-5 shrink-0" />, classes: 'bg-violet-50/90 text-violet-700 border-violet-200/80 hover:bg-violet-100/70',   perm: 'canManageCategories' },
+      users:      { label: () => adminT('tabs.users'),      icon: <Users         className="h-5 w-5 shrink-0" />, classes: 'bg-cyan-50/90 text-cyan-700 border-cyan-200/80 hover:bg-cyan-100/70',           perm: 'canViewUsers' },
     };
 
     const visibleQuickButtons = quickButtons.filter((k) => BUTTON_CONFIG[k] && hasAdminPerm(BUTTON_CONFIG[k].perm));
     if (visibleQuickButtons.length === 0) return null;
 
     return (
-      <div className="bg-gray-50/90 border border-gray-200/80 rounded-2xl p-3">
+      <div className="border-t border-gray-100 pt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 block mb-2.5 px-1">
           {adminT('storeSettings.quickAccess')}
         </span>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {visibleQuickButtons.map((key) => {
             const cfg = BUTTON_CONFIG[key];
             return (
@@ -197,8 +197,7 @@ export function BottomNav() {
                 key={key}
                 type="button"
                 onClick={() => navigateAdmin(key)}
-                className="flex items-center justify-center gap-2 min-h-[48px] px-3.5 py-3 rounded-xl text-white font-semibold text-[15px] shadow-sm active:scale-[0.98] transition-all"
-                style={{ backgroundColor: cfg.color }}
+                className={`flex items-center justify-center gap-2 min-h-[48px] px-3.5 py-2.5 rounded-xl border font-semibold text-[15px] active:scale-[0.98] transition-colors ${cfg.classes}`}
               >
                 {cfg.icon}
                 <span className="truncate">{cfg.label()}</span>
@@ -235,9 +234,6 @@ export function BottomNav() {
 
           {/* Scrollable fullscreen body */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-            {/* Hot quick-access buttons configured in store settings (for admin/worker everywhere) */}
-            {renderQuickButtons()}
-
             {isOnAdminArea ? (() => {
               const adminPrimary = [
                 { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products') },
@@ -468,6 +464,9 @@ export function BottomNav() {
                 )}
               </div>
             )}
+
+            {/* Hot quick-access buttons right above languages for easy thumb reach */}
+            {renderQuickButtons()}
 
             {/* Language selector */}
             {languageList.length > 1 && (
