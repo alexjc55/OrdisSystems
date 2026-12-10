@@ -5452,26 +5452,25 @@ export default function AdminDashboard() {
                 section?: 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
                 visible: boolean;
                 label: string;
-                dotClass?: string;
-                icon?: any;
+                dotClass: string;
               }> = [
                 { key: 'store', tab: 'store-settings', section: 'store', visible: hasPermission('canManageSettings'), label: adminT('settings.navStore'), dotClass: 'bg-orange-500' },
                 { key: 'delivery', tab: 'store-settings', section: 'delivery', visible: hasPermission('canManageSettings'), label: adminT('settings.navDelivery'), dotClass: 'bg-blue-500' },
-                { key: 'closed-dates', tab: 'closed-dates', visible: hasPermission('canViewSettings'), label: adminT('tabs.closedDates'), icon: CalendarIcon },
+                { key: 'closed-dates', tab: 'closed-dates', visible: hasPermission('canViewSettings'), label: adminT('tabs.closedDates'), dotClass: 'bg-sky-500' },
                 { key: 'payments', tab: 'store-settings', section: 'payments', visible: hasPermission('canManageSettings'), label: adminT('settings.navPayments'), dotClass: 'bg-emerald-500' },
                 {
                   key: 'coupons',
                   tab: 'coupons',
                   visible: isAdmin,
                   label: currentLanguage === 'ru' ? 'Купоны' : currentLanguage === 'he' ? 'קופונים' : currentLanguage === 'ar' ? 'كوبونات' : 'Coupons',
-                  icon: Tag,
+                  dotClass: 'bg-teal-500',
                 },
                 { key: 'marketing', tab: 'store-settings', section: 'marketing', visible: hasPermission('canManageSettings'), label: adminT('settings.navMarketing'), dotClass: 'bg-violet-500' },
-                { key: 'notifications', tab: 'notifications', visible: isAdmin, label: 'Push', icon: Bell },
-                { key: 'themes', tab: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), label: adminT('tabs.themes'), icon: Palette },
-                { key: 'permissions', tab: 'settings', visible: hasPermission('canManageSettings'), label: adminT('tabs.permissions'), icon: UserCheck },
-                { key: 'branches', tab: 'branches', visible: isAdmin && branchesEnabled, label: adminT('tabs.branches'), icon: Building2 },
-                { key: 'translations', tab: 'translations', visible: hasPermission('canManageTranslations'), label: adminT('tabs.translations'), icon: Globe },
+                { key: 'notifications', tab: 'notifications', visible: isAdmin, label: 'Push', dotClass: 'bg-purple-500' },
+                { key: 'themes', tab: 'themes', visible: hasPermission('canManageSettings') || hasPermission('canManageThemes'), label: adminT('tabs.themes'), dotClass: 'bg-pink-500' },
+                { key: 'permissions', tab: 'settings', visible: hasPermission('canManageSettings'), label: adminT('tabs.permissions'), dotClass: 'bg-amber-500' },
+                { key: 'branches', tab: 'branches', visible: isAdmin && branchesEnabled, label: adminT('tabs.branches'), dotClass: 'bg-cyan-500' },
+                { key: 'translations', tab: 'translations', visible: hasPermission('canManageTranslations'), label: adminT('tabs.translations'), dotClass: 'bg-indigo-500' },
                 { key: 'system', tab: 'store-settings', section: 'system', visible: hasPermission('canManageSettings'), label: adminT('settings.navSystem'), dotClass: 'bg-slate-500' },
               ];
               const settingsSubItems = allSettingsSubItems.filter((sub) => sub.visible);
@@ -5541,7 +5540,6 @@ export default function AdminDashboard() {
                       {isSettingsMenuOpen && (
                         <div className="mt-1 ms-4 ps-3 border-s border-gray-200 flex flex-col gap-0.5 mb-1">
                           {settingsSubItems.map((sub) => {
-                            const SubIcon = sub.icon;
                             const isSubActive = sub.section
                               ? activeTab === sub.tab && settingsSection === sub.section
                               : activeTab === sub.tab;
@@ -5561,11 +5559,7 @@ export default function AdminDashboard() {
                                     : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 font-medium'
                                 }`}
                               >
-                                {SubIcon ? (
-                                  <SubIcon className={`w-3.5 h-3.5 shrink-0 ${isSubActive ? 'text-primary' : 'text-gray-400'}`} />
-                                ) : (
-                                  <span className={`w-2 h-2 rounded-full shrink-0 ms-0.5 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
-                                )}
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${sub.dotClass} ${isSubActive ? 'opacity-100' : 'opacity-45'}`} />
                                 <span className="truncate flex-1 text-start">{sub.label}</span>
                               </button>
                             );
