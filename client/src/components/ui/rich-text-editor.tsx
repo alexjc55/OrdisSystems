@@ -72,21 +72,22 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const tLabel = (key: string) => (adminT ? adminT(key) : DEFAULT_LABELS[key] || key);
   const editorRef = useRef<HTMLDivElement>(null);
-  const lastEmittedRef = useRef<string>(value || "");
+  const lastEmittedRef = useRef<string | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [isEmpty, setIsEmpty] = useState(!value || value.replace(/<[^>]*>/g, "").trim() === "");
 
-  // Sync external value changes (e.g. language switch or form reset) without breaking cursor position
+  // Sync external value changes (initial mount, language switch, or form reset) without breaking cursor position
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
-    if (value === lastEmittedRef.current) return;
-    const html = plainTextToHtml(value || "");
+    const normalizedValue = value || "";
+    if (lastEmittedRef.current !== null && normalizedValue === lastEmittedRef.current) return;
+    const html = plainTextToHtml(normalizedValue);
     el.innerHTML = html;
-    lastEmittedRef.current = value || "";
+    lastEmittedRef.current = normalizedValue;
     setIsEmpty(el.textContent?.trim() === "");
   }, [value]);
 
