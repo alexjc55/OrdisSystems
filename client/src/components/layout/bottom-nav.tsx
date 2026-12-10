@@ -238,6 +238,10 @@ export function BottomNav() {
     if (itemsList.length === 0) return null;
 
     const isOddCount = itemsList.length % 2 === 1;
+    // Keep configured shortcuts paired; the contextual link takes the extra row.
+    const fullWidthIndex = isOddCount
+      ? Math.max(0, itemsList.findIndex((item) => item.key === 'analytics' || item.key === 'admin-panel'))
+      : -1;
 
     return (
       <div>
@@ -246,7 +250,7 @@ export function BottomNav() {
         </span>
         <div className="grid grid-cols-2 gap-2.5">
           {itemsList.map((item, idx) => {
-            const spanFull = isOddCount && idx === itemsList.length - 1;
+            const spanFull = idx === fullWidthIndex;
             return (
               <button
                 key={item.key}
