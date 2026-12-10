@@ -3654,7 +3654,13 @@ export default function AdminDashboard() {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('tab') || 'products';
   });
-  const [settingsSection, setSettingsSection] = useState<'store' | 'delivery' | 'payments' | 'marketing' | 'system'>('store');
+  const [settingsSection, setSettingsSection] = useState<'store' | 'delivery' | 'payments' | 'marketing' | 'system'>(() => {
+    const sec = new URLSearchParams(window.location.search).get('section');
+    if (sec && ['store', 'delivery', 'payments', 'marketing', 'system'].includes(sec)) {
+      return sec as 'store' | 'delivery' | 'payments' | 'marketing' | 'system';
+    }
+    return 'store';
+  });
   const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState<boolean>(() => {
     const initialTab = new URLSearchParams(window.location.search).get('tab') || 'products';
     return ['store-settings', 'closed-dates', 'notifications', 'settings', 'themes', 'coupons', 'branches', 'translations'].includes(initialTab);
