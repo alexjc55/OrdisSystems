@@ -227,7 +227,13 @@ export const storeSettings = pgTable("store_settings", {
   deliveryHours: jsonb("delivery_hours"), // Per-day delivery hours: null=inherit from workingHours, "closed"=no delivery, "HH:MM-HH:MM"=custom window
   deliveryInfo: text("delivery_info"),
   paymentInfo: text("payment_info"),
-  aboutUsPhotos: jsonb("about_us_photos"), // Array of photo URLs
+  aboutUsPhotos: jsonb("about_us_photos").$type<string[]>(), // Array of photo URLs
+  aboutTitle: varchar("about_title", { length: 255 }),
+  aboutTitleEn: varchar("about_title_en", { length: 255 }),
+  aboutTitleHe: varchar("about_title_he", { length: 255 }),
+  aboutTitleAr: varchar("about_title_ar", { length: 255 }),
+  showAboutUs: boolean("show_about_us").default(false),
+  homeBlockOrder: jsonb("home_block_order").$type<string[] | null>(),
   deliveryFee: decimal("delivery_fee", { precision: 10, scale: 2 }).default("15.00"),
   freeDeliveryFrom: decimal("free_delivery_from", { precision: 10, scale: 2 }).default("50.00"),
   minDeliveryTimeHours: integer("min_delivery_time_hours").default(2), // Minimum hours for delivery
@@ -675,6 +681,8 @@ export const themes = pgTable("themes", {
   showSpecialOffers: boolean("show_special_offers").default(true),
   showCategoryMenu: boolean("show_category_menu").default(true),
   showWhatsAppChat: boolean("show_whatsapp_chat").default(true),
+  showAboutUs: boolean("show_about_us").default(false),
+  homeBlockOrder: jsonb("home_block_order").$type<string[] | null>(),
   
   // WhatsApp settings
   whatsappPhone: varchar("whatsapp_phone", { length: 20 }).default(""),
@@ -953,6 +961,8 @@ export const insertStoreSettingsSchema = createInsertSchema(storeSettings).omit(
   defaultLanguage: z.string().optional(),
   enabledLanguages: z.array(z.string()).optional(),
   languageOrder: z.array(z.string()).optional(),
+  aboutUsPhotos: z.array(z.string()).nullable().optional(),
+  homeBlockOrder: z.array(z.string()).nullable().optional(),
 });
 
 export const updateStoreSettingsSchema = insertStoreSettingsSchema.partial();
@@ -1051,6 +1061,8 @@ export const insertThemeSchema = z.object({
   showSpecialOffers: z.boolean().nullable().transform(val => val ?? true),
   showCategoryMenu: z.boolean().nullable().transform(val => val ?? true),
   showWhatsAppChat: z.boolean().nullable().transform(val => val ?? true),
+  showAboutUs: z.boolean().nullable().optional().transform(val => val ?? false),
+  homeBlockOrder: z.array(z.string()).nullable().optional(),
   
   // WhatsApp settings
   whatsappPhone: z.string().nullable().transform(val => val || ""),

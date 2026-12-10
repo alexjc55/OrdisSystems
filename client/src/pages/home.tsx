@@ -34,6 +34,8 @@ import CategoryNav from "@/components/menu/category-nav";
 import CategoryCarousel from "@/components/menu/category-carousel";
 import ProductCard from "@/components/menu/product-card";
 import { HeaderVariant } from "@/components/layout/header-variants";
+import { AboutUsSection } from "@/components/home/about-us-section";
+import { resolveHomeBlockOrder, type HomeBlockId } from "@shared/home-blocks";
 import SearchInput from "@/components/SearchInput";
 import StickyFilters from "@/components/filters/sticky-filters";
 import { useCartStore } from "@/lib/cart";
@@ -819,243 +821,235 @@ export default function Home() {
 
 
 
-          {/* Information Blocks at top position */}
-          {!selectedCategory && selectedCategoryId !== 0 && searchQuery.length <= 2 && storeSettings && 
-           storeSettings.showInfoBlocks !== false && storeSettings.infoBlocksPosition === "top" && (
-            <InfoBlocks 
-              storeSettings={storeSettings} 
-              t={tCombined} 
-              currentLanguage={currentLanguage} 
-            />
-          )}
+          {/* Ordered Homepage Content Blocks (main page only — never alters category/search/all-products views) */}
+          {!selectedCategory && selectedCategoryId !== 0 && searchQuery.length <= 2 && (() => {
+            const orderedBlocks = resolveHomeBlockOrder(
+              (storeSettings as any)?.homeBlockOrder,
+              storeSettings?.infoBlocksPosition,
+            );
 
+            const renderCategoriesBlock = () => {
+              if (!categories || categories.length === 0) return null;
+              const displayStyle = storeSettings?.categoryDisplayStyle || 'default';
 
-          {/* Special Offers or Category View */}
-          {!selectedCategory && selectedCategoryId !== 0 && searchQuery.length <= 2 && (
-            <div>
-              {/* Category Overview */}
-              {categories && categories.length > 0 && (() => {
-                const displayStyle = storeSettings?.categoryDisplayStyle || 'default';
-
-                if (displayStyle === 'carousel') {
-                  const pillBase = "flex flex-col items-center justify-start gap-1 rounded-2xl border transition-all duration-200";
-                  const pillActive = "bg-primary text-white border-primary shadow-md";
-                  const pillInactive = "bg-white text-gray-700 border-gray-200 hover:border-primary hover:text-primary";
-                  const pillSize = "flex-1";
-                  const isImgUrl = (s?: string | null) => !!s && (s.startsWith('/') || s.startsWith('http'));
-                  // Compute minWidth from the longest word so the card always fits its text
-                  const cardMinWidth = (text: string) => {
-                    const longest = text.split(/\s+/).reduce((a, b) => a.length > b.length ? a : b, '');
-                    return Math.max(80, longest.length * 10 + 20);
-                  };
-                  const pillStyle = (text: string) => ({
-                    minWidth: cardMinWidth(text),
-                    minHeight: '84px',
-                    padding: '10px 8px',
-                    textDecoration: 'none',
-                  });
-                  return (
-                    <div id="categories" className="mb-8">
-                      <CategoryCarousel isRTL={currentLanguage === 'he' || currentLanguage === 'ar'}>
-                        <UTMLink
-                          href="/all-products"
-                          onClick={() => handleCategorySelect(0)}
-                          className={`${pillBase} ${pillSize} ${selectedCategoryId === null || selectedCategoryId === 0 ? pillActive : pillInactive}`}
-                          style={pillStyle(t('allCategories'))}
-                        >
-                          <div className="h-10 flex items-center justify-center flex-shrink-0">
-                            <LayoutGrid className="w-7 h-7" />
-                          </div>
-                          <span className="text-xs font-medium leading-tight text-center w-full">{t('allCategories')}</span>
-                        </UTMLink>
-                        {categories.map((category) => {
-                          const name = getLocalizedField(category, 'name', currentLanguage as SupportedLanguage, 'ru');
-                          const isActive = selectedCategoryId === category.id;
-                          const iconIsUrl = isImgUrl(category.icon);
-                          return (
-                            <UTMLink key={category.id} href={`/category/${category.id}`}
-                              className={`${pillBase} ${pillSize} ${isActive ? pillActive : pillInactive}`}
-                              style={pillStyle(name)}
-                              onClick={() => handleCategorySelect(category.id)}
-                            >
-                              <div className="h-10 flex items-center justify-center flex-shrink-0">
-                                {iconIsUrl ? (
-                                  <img src={category.icon!} alt={name} className="w-10 h-10 object-cover rounded-xl" />
-                                ) : (
-                                  <span className="text-[28px] leading-none">{category.icon || '📦'}</span>
-                                )}
-                              </div>
-                              <span className="text-xs font-medium leading-tight text-center w-full">{name}</span>
-                            </UTMLink>
-                          );
-                        })}
-                      </CategoryCarousel>
-                    </div>
-                  );
-                }
-
-                if (displayStyle === 'photo_grid') {
-                  if (categories.length === 0) return null;
-                  const isImgUrl = (s?: string | null) => !!s && (s.startsWith('/') || s.startsWith('http'));
-                  return (
-                    <div id="categories" className="mb-8">
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                        {categories.map((category) => {
-                          const name = getLocalizedField(category, 'name', currentLanguage as SupportedLanguage, 'ru');
-                          const isActive = selectedCategoryId === category.id;
-                          // Use dedicated image field first, then icon if it's a URL
-                          const bgImage = isImgUrl((category as any).image)
-                            ? (category as any).image
-                            : isImgUrl(category.icon)
-                            ? category.icon
-                            : null;
-                          const emojiIcon = !isImgUrl(category.icon) ? (category.icon || '📦') : '📦';
-                          return (
-                            <UTMLink key={category.id} href={`/category/${category.id}`}>
-                              <div
-                                onClick={() => handleCategorySelect(category.id)}
-                                className={`relative overflow-hidden rounded-xl cursor-pointer group ${isActive ? 'ring-2 ring-primary ring-offset-2' : ''}`}
-                                style={{ aspectRatio: '4/3' }}
-                              >
-                                {bgImage ? (
-                                  <img
-                                    src={bgImage}
-                                    alt={name}
-                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full bg-primary flex items-center justify-center transition-opacity duration-300 group-hover:opacity-90">
-                                    <span className="text-5xl">{emojiIcon}</span>
-                                  </div>
-                                )}
-                                <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.15) 100%)' }} />
-                                <div className="absolute bottom-0 left-0 right-0 p-3">
-                                  <p className="text-white font-semibold text-sm md:text-lg leading-tight drop-shadow">{name}</p>
-                                  {(() => {
-                                    const desc = getLocalizedField(category, 'description', currentLanguage as SupportedLanguage, 'ru');
-                                    return desc ? <p className="text-xs md:text-sm mt-0.5 leading-tight line-clamp-1 drop-shadow" style={{ color: 'rgba(255,255,255,0.8)' }}>{desc}</p> : null;
-                                  })()}
-                                </div>
-                              </div>
-                            </UTMLink>
-                          );
-                        })}
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-                        <UTMLink
-                          href="/all-products"
-                          className="md:col-start-3"
-                          onClick={() => handleCategorySelect(0)}
-                        >
-                          <div className="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 cursor-pointer transition-all duration-200"
-                            style={{ borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}
-                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--color-primary)'; el.style.color = '#ffffff'; }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = ''; el.style.color = 'var(--color-primary)'; }}
-                          >
-                            <span className="font-semibold text-base">{t('allProducts')}</span>
-                            <LayoutGrid className="h-5 w-5 flex-shrink-0" />
-                          </div>
-                        </UTMLink>
-                      </div>
-                    </div>
-                  );
-                }
-
-                // default style — original card grid
+              if (displayStyle === 'carousel') {
+                const pillBase = "flex flex-col items-center justify-start gap-1 rounded-2xl border transition-all duration-200";
+                const pillActive = "bg-primary text-white border-primary shadow-md";
+                const pillInactive = "bg-white text-gray-700 border-gray-200 hover:border-primary hover:text-primary";
+                const pillSize = "flex-1";
+                const isImgUrl = (s?: string | null) => !!s && (s.startsWith('/') || s.startsWith('http'));
+                const cardMinWidth = (text: string) => {
+                  const longest = text.split(/\s+/).reduce((a, b) => a.length > b.length ? a : b, '');
+                  return Math.max(80, longest.length * 10 + 20);
+                };
+                const pillStyle = (text: string) => ({
+                  minWidth: cardMinWidth(text),
+                  minHeight: '84px',
+                  padding: '10px 8px',
+                  textDecoration: 'none',
+                });
                 return (
-                  <div id="categories" className="mb-8">
-                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-                      <div className="flex items-center gap-4">
-                        <div className="p-3 bg-primary rounded-xl shadow-lg">
-                          <Package className="h-7 w-7 text-white" />
+                  <div id="categories" className="mb-8" data-home-block="categories">
+                    <CategoryCarousel isRTL={currentLanguage === 'he' || currentLanguage === 'ar'}>
+                      <UTMLink
+                        href="/all-products"
+                        onClick={() => handleCategorySelect(0)}
+                        className={`${pillBase} ${pillSize} ${selectedCategoryId === null || selectedCategoryId === 0 ? pillActive : pillInactive}`}
+                        style={pillStyle(t('allCategories'))}
+                      >
+                        <div className="h-10 flex items-center justify-center flex-shrink-0">
+                          <LayoutGrid className="w-7 h-7" />
                         </div>
-                        <div>
-                          <h2 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                            {t('categoriesText')}
-                          </h2>
-                          <p className="text-gray-600 font-medium">{t('selectCategoryDescription')}</p>
-                        </div>
-                      </div>
-                      <div className="flex justify-start md:justify-end mt-6 md:mt-0">
-                        <Button
-                          className="w-full md:w-auto bg-primary hover:bg-primary-hover !text-white hover:!text-white font-semibold px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                          asChild
-                        >
-                          <UTMLink href="/all-products">
-                            <Package className="mr-2 h-5 w-5 rtl:ml-2 rtl:mr-0" />
-                            {t('allProducts')}
+                        <span className="text-xs font-medium leading-tight text-center w-full">{t('allCategories')}</span>
+                      </UTMLink>
+                      {categories.map((category) => {
+                        const name = getLocalizedField(category, 'name', currentLanguage as SupportedLanguage, 'ru');
+                        const isActive = selectedCategoryId === category.id;
+                        const iconIsUrl = isImgUrl(category.icon);
+                        return (
+                          <UTMLink key={category.id} href={`/category/${category.id}`}
+                            className={`${pillBase} ${pillSize} ${isActive ? pillActive : pillInactive}`}
+                            style={pillStyle(name)}
+                            onClick={() => handleCategorySelect(category.id)}
+                          >
+                            <div className="h-10 flex items-center justify-center flex-shrink-0">
+                              {iconIsUrl ? (
+                                <img src={category.icon!} alt={name} className="w-10 h-10 object-cover rounded-xl" />
+                              ) : (
+                                <span className="text-[28px] leading-none">{category.icon || '📦'}</span>
+                              )}
+                            </div>
+                            <span className="text-xs font-medium leading-tight text-center w-full">{name}</span>
                           </UTMLink>
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-w-0">
-                      {categories.map((category) => (
-                        <UTMLink key={category.id} href={`/category/${category.id}`}>
-                          <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-300 border-0 shadow-lg bg-gradient-to-br from-white to-gray-50 overflow-hidden transform hover:scale-105">
-                            <CardContent className="p-4 h-32 relative">
-                              <div className="flex items-start gap-3 h-full">
-                                <div className="flex-1 flex flex-col h-full overflow-hidden">
-                                  <h3 className="font-bold text-lg mb-2 text-gray-900 group-hover:text-primary transition-colors duration-300">
-                                    {getLocalizedField(category, 'name', currentLanguage as SupportedLanguage, 'ru')}
-                                  </h3>
-                                  <p className="text-gray-600 text-sm leading-tight truncate">
-                                    {(() => {
-                                      const text = getLocalizedField(category, 'description', currentLanguage as SupportedLanguage, 'ru') || t('defaultCategoryDescription');
-                                      return text.length > 40 ? text.substring(0, 40) + '...' : text;
-                                    })()}
-                                  </p>
-                                  <div className="mt-auto">
-                                    <Badge className="px-3 py-1 bg-primary text-white font-semibold text-sm shadow-md">
-                                      {(category as any).productCount || 0} {t('dishesCount')}
-                                    </Badge>
-                                  </div>
+                        );
+                      })}
+                    </CategoryCarousel>
+                  </div>
+                );
+              }
+
+              if (displayStyle === 'photo_grid') {
+                if (categories.length === 0) return null;
+                const isImgUrl = (s?: string | null) => !!s && (s.startsWith('/') || s.startsWith('http'));
+                return (
+                  <div id="categories" className="mb-8" data-home-block="categories">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {categories.map((category) => {
+                        const name = getLocalizedField(category, 'name', currentLanguage as SupportedLanguage, 'ru');
+                        const isActive = selectedCategoryId === category.id;
+                        const bgImage = isImgUrl((category as any).image)
+                          ? (category as any).image
+                          : isImgUrl(category.icon)
+                          ? category.icon
+                          : null;
+                        const emojiIcon = !isImgUrl(category.icon) ? (category.icon || '📦') : '📦';
+                        return (
+                          <UTMLink key={category.id} href={`/category/${category.id}`}>
+                            <div
+                              onClick={() => handleCategorySelect(category.id)}
+                              className={`relative overflow-hidden rounded-xl cursor-pointer group ${isActive ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                              style={{ aspectRatio: '4/3' }}
+                            >
+                              {bgImage ? (
+                                <img
+                                  src={bgImage}
+                                  alt={name}
+                                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-primary flex items-center justify-center transition-opacity duration-300 group-hover:opacity-90">
+                                  <span className="text-5xl">{emojiIcon}</span>
                                 </div>
-                                <div className="flex-shrink-0 w-16 flex justify-center">
-                                  <div className="text-4xl transform group-hover:scale-110 transition-transform duration-300">
-                                    {category.icon || '📦'}
-                                  </div>
-                                </div>
+                              )}
+                              <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.15) 100%)' }} />
+                              <div className="absolute bottom-0 left-0 right-0 p-3">
+                                <p className="text-white font-semibold text-sm md:text-lg leading-tight drop-shadow">{name}</p>
+                                {(() => {
+                                  const desc = getLocalizedField(category, 'description', currentLanguage as SupportedLanguage, 'ru');
+                                  return desc ? <p className="text-xs md:text-sm mt-0.5 leading-tight line-clamp-1 drop-shadow" style={{ color: 'rgba(255,255,255,0.8)' }}>{desc}</p> : null;
+                                })()}
                               </div>
-                            </CardContent>
-                          </Card>
-                        </UTMLink>
-                      ))}
+                            </div>
+                          </UTMLink>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+                      <UTMLink
+                        href="/all-products"
+                        className="md:col-start-3"
+                        onClick={() => handleCategorySelect(0)}
+                      >
+                        <div className="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 cursor-pointer transition-all duration-200"
+                          style={{ borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}
+                          onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--color-primary)'; el.style.color = '#ffffff'; }}
+                          onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = ''; el.style.color = 'var(--color-primary)'; }}
+                        >
+                          <span className="font-semibold text-base">{t('allProducts')}</span>
+                          <LayoutGrid className="h-5 w-5 flex-shrink-0" />
+                        </div>
+                      </UTMLink>
                     </div>
                   </div>
                 );
-              })()}
+              }
 
-              {/* Special Offers Section - hide on all products page */}
-              {specialOffers.length > 0 && storeSettings?.showSpecialOffers !== false && selectedCategoryId !== 0 && (
-                <div className="mt-12 rounded-2xl px-6 pt-6 pb-8" style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)' }}>
+              // default style — original card grid
+              return (
+                <div id="categories" className="mb-8" data-home-block="categories">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+                    <div className="flex items-center gap-4">
+                      <div className="p-3 bg-primary rounded-xl shadow-lg">
+                        <Package className="h-7 w-7 text-white" />
+                      </div>
+                      <div>
+                        <h2 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+                          {t('categoriesText')}
+                        </h2>
+                        <p className="text-gray-600 font-medium">{t('selectCategoryDescription')}</p>
+                      </div>
+                    </div>
+                    <div className="flex justify-start md:justify-end mt-6 md:mt-0">
+                      <Button
+                        className="w-full md:w-auto bg-primary hover:bg-primary-hover !text-white hover:!text-white font-semibold px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+                        asChild
+                      >
+                        <UTMLink href="/all-products">
+                          <Package className="mr-2 h-5 w-5 rtl:ml-2 rtl:mr-0" />
+                          {t('allProducts')}
+                        </UTMLink>
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-w-0">
+                    {categories.map((category) => (
+                      <UTMLink key={category.id} href={`/category/${category.id}`}>
+                        <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-300 border-0 shadow-lg bg-gradient-to-br from-white to-gray-50 overflow-hidden transform hover:scale-105">
+                          <CardContent className="p-4 h-32 relative">
+                            <div className="flex items-start gap-3 h-full">
+                              <div className="flex-1 flex flex-col h-full overflow-hidden">
+                                <h3 className="font-bold text-lg mb-2 text-gray-900 group-hover:text-primary transition-colors duration-300">
+                                  {getLocalizedField(category, 'name', currentLanguage as SupportedLanguage, 'ru')}
+                                </h3>
+                                <p className="text-gray-600 text-sm leading-tight truncate">
+                                  {(() => {
+                                    const text = getLocalizedField(category, 'description', currentLanguage as SupportedLanguage, 'ru') || t('defaultCategoryDescription');
+                                    return text.length > 40 ? text.substring(0, 40) + '...' : text;
+                                  })()}
+                                </p>
+                                <div className="mt-auto">
+                                  <Badge className="px-3 py-1 bg-primary text-white font-semibold text-sm shadow-md">
+                                    {(category as any).productCount || 0} {t('dishesCount')}
+                                  </Badge>
+                                </div>
+                              </div>
+                              <div className="flex-shrink-0 w-16 flex justify-center">
+                                <div className="text-4xl transform group-hover:scale-110 transition-transform duration-300">
+                                  {category.icon || '📦'}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </UTMLink>
+                    ))}
+                  </div>
+                </div>
+              );
+            };
+
+            const renderSpecialOffersBlock = () => {
+              if (specialOffers.length === 0 || storeSettings?.showSpecialOffers === false || selectedCategoryId === 0) {
+                return null;
+              }
+              return (
+                <div className="my-10 rounded-2xl px-6 pt-6 pb-8" data-home-block="special_offers" style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)' }}>
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center">
                       <h2 className="text-2xl font-poppins font-bold text-gray-900 whitespace-nowrap">{t('specialOffers')}</h2>
                     </div>
-                    
-                    {/* Navigation Arrows */}
                     {specialOffers.length > slidesPerPage && (
                       <div className="hidden md:flex items-center gap-2">
                         <button
                           className="swiper-button-prev-custom w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary transition-colors shadow-sm"
                         >
-                          {(currentLanguage === 'he' || currentLanguage === 'ar') ? 
-                            <ChevronRight className="h-4 w-4" /> : 
+                          {(currentLanguage === 'he' || currentLanguage === 'ar') ?
+                            <ChevronRight className="h-4 w-4" /> :
                             <ChevronLeft className="h-4 w-4" />
                           }
                         </button>
                         <button
                           className="swiper-button-next-custom w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary transition-colors shadow-sm"
                         >
-                          {(currentLanguage === 'he' || currentLanguage === 'ar') ? 
-                            <ChevronLeft className="h-4 w-4" /> : 
+                          {(currentLanguage === 'he' || currentLanguage === 'ar') ?
+                            <ChevronLeft className="h-4 w-4" /> :
                             <ChevronRight className="h-4 w-4" />
                           }
                         </button>
                       </div>
                     )}
                   </div>
-                  
+
                   {allProductsLoading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {[...Array(6)].map((_, i) => (
@@ -1097,15 +1091,14 @@ export default function Home() {
                         {specialOffers.map((product) => (
                           <SwiperSlide key={product.id} className="h-auto">
                             <div className="p-1 h-full">
-                              <ProductCard 
-                                product={product} 
+                              <ProductCard
+                                product={product}
                                 onCategoryClick={handleCategorySelect}
                               />
                             </div>
                           </SwiperSlide>
                         ))}
                       </Swiper>
-                      {/* External pagination container — always centered, RTL-safe */}
                       <div
                         className="swiper-special-offers-pagination"
                         style={{
@@ -1122,9 +1115,105 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-              )}
-            </div>
-          )}
+              );
+            };
+
+            const renderBottomBannersBlock = () => {
+              if (!storeSettings?.showBottomBanners) return null;
+              const hasAnyBanner = Boolean(
+                storeSettings?.bottomBanner1Url || storeSettings?.bottomBanner2Url ||
+                (storeSettings as any)?.bottomBanner1Url_en || (storeSettings as any)?.bottomBanner2Url_en ||
+                (storeSettings as any)?.bottomBanner1Url_he || (storeSettings as any)?.bottomBanner2Url_he ||
+                (storeSettings as any)?.bottomBanner1Url_ar || (storeSettings as any)?.bottomBanner2Url_ar
+              );
+              if (!hasAnyBanner) return null;
+              return (
+                <div className="my-10" data-home-block="bottom_banners">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {(getLocalizedField(storeSettings, 'bottomBanner1Url', currentLanguage as SupportedLanguage, storeSettings as any) || storeSettings?.bottomBanner1Url) && (
+                      <div className="relative overflow-hidden rounded-lg shadow-lg group bg-gray-100">
+                        {storeSettings?.bottomBanner1Link ? (
+                          <a
+                            href={storeSettings.bottomBanner1Link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={getLocalizedField(storeSettings, 'bottomBanner1Url', currentLanguage as SupportedLanguage, storeSettings as any) || storeSettings.bottomBanner1Url}
+                              alt={t('banner1')}
+                              className="w-full h-64 md:h-80 object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </a>
+                        ) : (
+                          <img
+                            src={getLocalizedField(storeSettings, 'bottomBanner1Url', currentLanguage as SupportedLanguage, storeSettings as any) || storeSettings.bottomBanner1Url}
+                            alt={t('banner1')}
+                            className="w-full h-64 md:h-80 object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
+                      </div>
+                    )}
+                    {(getLocalizedField(storeSettings, 'bottomBanner2Url', currentLanguage as SupportedLanguage, storeSettings as any) || storeSettings?.bottomBanner2Url) && (
+                      <div className="relative overflow-hidden rounded-lg shadow-lg group bg-gray-100">
+                        {storeSettings?.bottomBanner2Link ? (
+                          <a
+                            href={storeSettings.bottomBanner2Link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={getLocalizedField(storeSettings, 'bottomBanner2Url', currentLanguage as SupportedLanguage, storeSettings as any) || storeSettings.bottomBanner2Url}
+                              alt={t('banner2')}
+                              className="w-full h-64 md:h-80 object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </a>
+                        ) : (
+                          <img
+                            src={getLocalizedField(storeSettings, 'bottomBanner2Url', currentLanguage as SupportedLanguage, storeSettings as any) || storeSettings.bottomBanner2Url}
+                            alt={t('banner2')}
+                            className="w-full h-64 md:h-80 object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            };
+
+            const renderHomeBlock = (blockId: HomeBlockId) => {
+              switch (blockId) {
+                case 'categories':
+                  return <div key="categories">{renderCategoriesBlock()}</div>;
+                case 'special_offers':
+                  return <div key="special_offers">{renderSpecialOffersBlock()}</div>;
+                case 'about_us':
+                  return (
+                    <AboutUsSection
+                      key="about_us"
+                      storeSettings={storeSettings}
+                      currentLanguage={currentLanguage}
+                    />
+                  );
+                case 'info_blocks':
+                  return storeSettings && storeSettings.showInfoBlocks !== false ? (
+                    <div key="info_blocks" data-home-block="info_blocks">
+                      <InfoBlocks
+                        storeSettings={storeSettings}
+                        t={tCombined}
+                        currentLanguage={currentLanguage}
+                      />
+                    </div>
+                  ) : null;
+                case 'bottom_banners':
+                  return <div key="bottom_banners">{renderBottomBannersBlock()}</div>;
+              }
+            };
+
+            return <div>{orderedBlocks.map(renderHomeBlock)}</div>;
+          })()}
 
           {/* Category/Product List View */}
           {(selectedCategory || selectedCategoryId === 0 || searchQuery.length > 2) && (
@@ -1181,20 +1270,8 @@ export default function Home() {
         />
       )}
 
-      {/* Information Blocks at bottom position */}
-      {!selectedCategory && selectedCategoryId !== 0 && searchQuery.length <= 2 && storeSettings && 
-       storeSettings.showInfoBlocks !== false && storeSettings.infoBlocksPosition === "bottom" && (
-        <div className="px-6 pb-6">
-          <InfoBlocks 
-            storeSettings={storeSettings} 
-            t={tCombined} 
-            currentLanguage={currentLanguage} 
-          />
-        </div>
-      )}
-
-      {/* Bottom Banners */}
-      {storeSettings?.showBottomBanners && (
+      {/* Bottom Banners on non-home views (category/search/all-products) — preserves existing behavior */}
+      {(selectedCategory || selectedCategoryId === 0 || searchQuery.length > 2) && storeSettings?.showBottomBanners && (
         storeSettings?.bottomBanner1Url || storeSettings?.bottomBanner2Url ||
         (storeSettings as any)?.bottomBanner1Url_en || (storeSettings as any)?.bottomBanner2Url_en ||
         (storeSettings as any)?.bottomBanner1Url_he || (storeSettings as any)?.bottomBanner2Url_he ||

@@ -17,6 +17,13 @@ import { Palette, Eye, Trash2, Plus, Save, Paintbrush, Settings, RotateCcw, Info
 import { applyTheme, defaultTheme, type Theme } from "@/lib/theme-system";
 import { ModernStyleSettings } from "./modern-style-settings";
 import { SliderSettings } from "./slider-settings";
+import { HomeBlocksEditor } from "./home-blocks-editor";
+import {
+  DEFAULT_HOME_BLOCK_ORDER_TOP,
+  deriveInfoBlocksPosition,
+  resolveHomeBlockOrder,
+  type HomeBlockId,
+} from "@shared/home-blocks";
 import { createMultilingualUpdate } from "@/components/ui/multilingual-store-settings";
 import { type SupportedLanguage } from "@shared/localization";
 import { getLocalizedFieldForAdmin } from "@shared/multilingual-helpers";
@@ -259,6 +266,8 @@ interface ThemeData extends SlideTranslations {
   showInfoBlocks?: boolean;
   infoBlocksPosition?: string;
   showSpecialOffers?: boolean;
+  showAboutUs?: boolean;
+  homeBlockOrder?: HomeBlockId[] | null;
   showCategoryMenu?: boolean;
   showWhatsAppChat?: boolean;
   guestPromoEnabled?: boolean;
@@ -515,6 +524,8 @@ export default function ThemeManager() {
     showInfoBlocks: true,
     infoBlocksPosition: 'top',
     showSpecialOffers: true,
+    showAboutUs: false,
+    homeBlockOrder: [...DEFAULT_HOME_BLOCK_ORDER_TOP] as HomeBlockId[],
     showCategoryMenu: true,
     categoryDisplayStyle: 'default',
     productImageAspect: 'horizontal',
@@ -530,6 +541,8 @@ export default function ThemeManager() {
     showInfoBlocks: true,
     infoBlocksPosition: 'top',
     showSpecialOffers: true,
+    showAboutUs: false,
+    homeBlockOrder: [...DEFAULT_HOME_BLOCK_ORDER_TOP] as HomeBlockId[],
     showCategoryMenu: true,
     categoryDisplayStyle: 'default',
     productImageAspect: 'horizontal',
@@ -559,12 +572,18 @@ export default function ThemeManager() {
   // Initialize edit visual settings when editing theme changes
   useEffect(() => {
     if (editingTheme) {
+      const resolvedOrder = resolveHomeBlockOrder(
+        editingTheme.homeBlockOrder,
+        editingTheme.infoBlocksPosition,
+      );
       setEditVisualSettings({
         showBannerImage: editingTheme.showBannerImage ?? true,
         showTitleDescription: editingTheme.showTitleDescription ?? true,
         showInfoBlocks: editingTheme.showInfoBlocks ?? true,
-        infoBlocksPosition: editingTheme.infoBlocksPosition || 'top',
+        infoBlocksPosition: deriveInfoBlocksPosition(resolvedOrder),
         showSpecialOffers: editingTheme.showSpecialOffers ?? true,
+        showAboutUs: editingTheme.showAboutUs ?? false,
+        homeBlockOrder: resolvedOrder,
         showCategoryMenu: editingTheme.showCategoryMenu ?? true,
         categoryDisplayStyle: (editingTheme as any).categoryDisplayStyle || 'default',
         productImageAspect: (editingTheme as any).productImageAspect || 'horizontal',
@@ -980,7 +999,7 @@ export default function ThemeManager() {
       cartBannerBgColor: formData.get("cartBannerBgColor") as string || "#f97316",
       cartBannerTextColor: formData.get("cartBannerTextColor") as string || "#ffffff",
       // Bottom banners settings
-      showBottomBanners: formData.get("showBottomBanners") === "true",
+      showBottomBanners: visualSettings.showBottomBanners,
       bottomBanner1Url: formData.get("bottomBanner1Url") as string || themeImages.bottomBanner1Url,
       bottomBanner1Url_en: formData.get("bottomBanner1Url_en") as string || themeImages.bottomBanner1Url_en,
       bottomBanner1Url_he: formData.get("bottomBanner1Url_he") as string || themeImages.bottomBanner1Url_he,
@@ -1000,9 +1019,11 @@ export default function ThemeManager() {
       // Visual display settings
       showBannerImage: formData.get("showBannerImage") === "true",
       showTitleDescription: formData.get("showTitleDescription") === "true",
-      showInfoBlocks: formData.get("showInfoBlocks") === "true",
-      infoBlocksPosition: formData.get("infoBlocksPosition") as string || "top",
-      showSpecialOffers: formData.get("showSpecialOffers") === "true",
+      showInfoBlocks: visualSettings.showInfoBlocks,
+      infoBlocksPosition: deriveInfoBlocksPosition(visualSettings.homeBlockOrder),
+      showSpecialOffers: visualSettings.showSpecialOffers,
+      showAboutUs: visualSettings.showAboutUs,
+      homeBlockOrder: visualSettings.homeBlockOrder,
       showCategoryMenu: formData.get("showCategoryMenu") === "true",
       categoryDisplayStyle: formData.get("categoryDisplayStyle") as string || "default",
       productImageAspect: visualSettings.productImageAspect || "horizontal",
@@ -1191,8 +1212,10 @@ export default function ThemeManager() {
       showBannerImage: editVisualSettings.showBannerImage,
       showTitleDescription: editVisualSettings.showTitleDescription,
       showInfoBlocks: editVisualSettings.showInfoBlocks,
-      infoBlocksPosition: editVisualSettings.infoBlocksPosition,
+      infoBlocksPosition: deriveInfoBlocksPosition(editVisualSettings.homeBlockOrder),
       showSpecialOffers: editVisualSettings.showSpecialOffers,
+      showAboutUs: editVisualSettings.showAboutUs,
+      homeBlockOrder: editVisualSettings.homeBlockOrder,
       showCategoryMenu: editVisualSettings.showCategoryMenu,
       categoryDisplayStyle: editVisualSettings.categoryDisplayStyle || "default",
       productImageAspect: editVisualSettings.productImageAspect || "horizontal",
@@ -1773,22 +1796,35 @@ export default function ThemeManager() {
                       />
                     </div>
 
-                    {/* Info Blocks Position - shows only if info blocks are enabled */}
-                    {visualSettings.showInfoBlocks && (
-                      <div className="mt-4 space-y-2">
-                        <Label htmlFor="infoBlocksPositionCreate" className="text-sm font-medium">{adminT("themes.infoBlocksPosition")}</Label>
-                        <select
-                          name="infoBlocksPosition"
-                          id="infoBlocksPositionCreate"
-                          value={visualSettings.infoBlocksPosition}
-                          onChange={(e) => setVisualSettings(prev => ({ ...prev, infoBlocksPosition: e.target.value }))}
-                          className="w-full px-3 py-2 border rounded-md bg-white text-sm"
-                        >
-                          <option value="top">{adminT("themes.beforeCategories")}</option>
-                          <option value="bottom">{adminT("themes.afterCategories")}</option>
-                        </select>
-                      </div>
-                    )}
+                    {/* Homepage Blocks Order & Visibility Editor */}
+                    <div className="mt-6 pt-5 border-t border-gray-200">
+                      <HomeBlocksEditor
+                        order={visualSettings.homeBlockOrder}
+                        visibility={{
+                          showSpecialOffers: visualSettings.showSpecialOffers,
+                          showAboutUs: visualSettings.showAboutUs,
+                          showInfoBlocks: visualSettings.showInfoBlocks,
+                          showBottomBanners: visualSettings.showBottomBanners,
+                        }}
+                        onOrderChange={(nextOrder) =>
+                          setVisualSettings((prev) => ({
+                            ...prev,
+                            homeBlockOrder: nextOrder,
+                            infoBlocksPosition: deriveInfoBlocksPosition(nextOrder),
+                          }))
+                        }
+                        onToggleVisibility={(blockId) =>
+                          setVisualSettings((prev) => {
+                            if (blockId === "special_offers") return { ...prev, showSpecialOffers: !prev.showSpecialOffers };
+                            if (blockId === "about_us") return { ...prev, showAboutUs: !prev.showAboutUs };
+                            if (blockId === "info_blocks") return { ...prev, showInfoBlocks: !prev.showInfoBlocks };
+                            return { ...prev, showBottomBanners: !prev.showBottomBanners };
+                          })
+                        }
+                        adminT={adminT}
+                        isRTL={currentLanguage === "he" || currentLanguage === "ar"}
+                      />
+                    </div>
                   </div>
 
                   {/* Additional Features */}
@@ -2757,22 +2793,35 @@ export default function ThemeManager() {
                       />
                     </div>
 
-                    {/* Позиция информационных блоков - показывается только если включены инфо блоки */}
-                    {editVisualSettings.showInfoBlocks && (
-                      <div className="mt-4 space-y-2">
-                        <Label htmlFor="infoBlocksPositionEdit" className="text-sm font-medium">{adminT('themes.infoBlocksPosition')}</Label>
-                        <select
-                          name="infoBlocksPosition"
-                          id="infoBlocksPositionEdit"
-                          value={editVisualSettings.infoBlocksPosition}
-                          onChange={(e) => setEditVisualSettings(prev => ({ ...prev, infoBlocksPosition: e.target.value }))}
-                          className="w-full px-3 py-2 border rounded-md bg-white text-sm"
-                        >
-                          <option value="top">{adminT('themes.infoBlocksTop')}</option>
-                          <option value="bottom">{adminT('themes.infoBlocksBottom')}</option>
-                        </select>
-                      </div>
-                    )}
+                    {/* Визуальный порядок и видимость блоков главной страницы */}
+                    <div className="mt-6 pt-5 border-t border-gray-200">
+                      <HomeBlocksEditor
+                        order={editVisualSettings.homeBlockOrder}
+                        visibility={{
+                          showSpecialOffers: editVisualSettings.showSpecialOffers,
+                          showAboutUs: editVisualSettings.showAboutUs,
+                          showInfoBlocks: editVisualSettings.showInfoBlocks,
+                          showBottomBanners: editVisualSettings.showBottomBanners,
+                        }}
+                        onOrderChange={(nextOrder) =>
+                          setEditVisualSettings((prev) => ({
+                            ...prev,
+                            homeBlockOrder: nextOrder,
+                            infoBlocksPosition: deriveInfoBlocksPosition(nextOrder),
+                          }))
+                        }
+                        onToggleVisibility={(blockId) =>
+                          setEditVisualSettings((prev) => {
+                            if (blockId === "special_offers") return { ...prev, showSpecialOffers: !prev.showSpecialOffers };
+                            if (blockId === "about_us") return { ...prev, showAboutUs: !prev.showAboutUs };
+                            if (blockId === "info_blocks") return { ...prev, showInfoBlocks: !prev.showInfoBlocks };
+                            return { ...prev, showBottomBanners: !prev.showBottomBanners };
+                          })
+                        }
+                        adminT={adminT}
+                        isRTL={currentLanguage === "he" || currentLanguage === "ar"}
+                      />
+                    </div>
                   </div>
 
                   {/* Дополнительные функции */}

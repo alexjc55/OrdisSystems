@@ -277,7 +277,13 @@
       "fromLabel": "from",
       "discountWord": "discount",
       "newProductNote": "Discounts will be saved when the product is created",
-      "unitSuffix": { "100g": "g", "100ml": "ml", "kg": "kg", "piece": "pcs", "portion": "ptn" }
+      "unitSuffix": {
+        "100g": "g",
+        "100ml": "ml",
+        "kg": "kg",
+        "piece": "pcs",
+        "portion": "ptn"
+      }
     },
     "statusDialog": {
       "title": "Change Product Availability",
@@ -713,8 +719,8 @@
     "languageActive": "Active",
     "languageDisabled": "Disabled",
     "multilingualContent": "Multilingual Content",
-    "aboutText": "About Us",
-    "aboutTextPlaceholder": "Enter company information",
+    "aboutText": "About Us Text",
+    "aboutTextPlaceholder": "Tell customers about your kitchen, ingredients, and story...",
     "bannerButtonText": "Banner Button Text",
     "bannerButtonTextPlaceholder": "Enter button text",
     "openTime": "Opening Time",
@@ -768,7 +774,17 @@
       "hours": "Based on store working hours",
       "halfDay": "First/Second half of day",
       "disabled": "Disabled"
-    }
+    },
+    "aboutUsSection": "About Us Section",
+    "aboutUsVisibilityHint": "Visibility and placement are configured in Themes",
+    "aboutTitle": "About Us Heading",
+    "aboutTitlePlaceholder": "e.g., About Our Store",
+    "aboutUsPhotos": "About Us Photos",
+    "aboutUsPhotosHint": "0 photos = text only, 1 photo = single image, 2+ photos = swipeable gallery",
+    "aboutUsAddPhotos": "Add photos",
+    "aboutUsPhotoUploaded": "Photo uploaded",
+    "aboutUsPhotoUploadError": "Failed to upload photo",
+    "aboutUsPhotoTooLarge": "File is too large (max 5 MB)"
   },
   "themes": {
     "title": "Theme Management",
@@ -1005,7 +1021,22 @@
     "iconGifts": "Gifts",
     "iconPleasure": "Pleasure",
     "advantageDescription": "Advantage description",
-    "nameRequired": "Please enter theme name"
+    "nameRequired": "Please enter theme name",
+    "homeBlocksOrderTitle": "Homepage Block Order",
+    "homeBlocksOrderDesc": "Drag blocks or use the arrow buttons to reorder the homepage. Header and footer remain fixed.",
+    "homeBlocksPreview": "Draft Layout Preview",
+    "fixedHeaderLabel": "Header & Hero Banner (fixed)",
+    "fixedFooterLabel": "Site Footer (fixed)",
+    "homeBlockCategories": "Product Categories",
+    "homeBlockCategoriesDesc": "Catalog categories grid or carousel",
+    "aboutUsBlock": "About Us",
+    "aboutUsBlockDescription": "Store story and photo gallery (content edited in Store Settings)",
+    "alwaysVisible": "Always on",
+    "dragBlock": "Drag block",
+    "moveBlockUp": "Move up",
+    "moveBlockDown": "Move down",
+    "blockVisible": "Visible",
+    "blockHidden": "Hidden"
   },
   "colorLabels": {
     "primaryColor": "Primary Color",

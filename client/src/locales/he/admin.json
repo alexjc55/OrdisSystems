@@ -411,7 +411,22 @@
     "iconGifts": "מתנות",
     "iconPleasure": "הנאה",
     "advantageDescription": "תיאור יתרון",
-    "nameRequired": "יש להזין שם ערכת נושא"
+    "nameRequired": "יש להזין שם ערכת נושא",
+    "homeBlocksOrderTitle": "סדר הבלוקים בדף הבית",
+    "homeBlocksOrderDesc": "גררו בלוקים או השתמשו בחצים לשינוי הסדר. הכותרת העליונה והתחתונה נשארות קבועות.",
+    "homeBlocksPreview": "תצוגה מקדימה של המבנה",
+    "fixedHeaderLabel": "כותרת עליונה ובאנר ראשי (קבוע)",
+    "fixedFooterLabel": "כותרת תחתונה (קבוע)",
+    "homeBlockCategories": "קטגוריות מוצרים",
+    "homeBlockCategoriesDesc": "רשת או קרוסלת קטגוריות הקטלוג",
+    "aboutUsBlock": "אודותינו",
+    "aboutUsBlockDescription": "סיפור החנות וגלריית תמונות (תוכן נערך בהגדרות החנות)",
+    "alwaysVisible": "תמיד מוצג",
+    "dragBlock": "גרור בלוק",
+    "moveBlockUp": "הזז למעלה",
+    "moveBlockDown": "הזז למטה",
+    "blockVisible": "מוצג",
+    "blockHidden": "מוסתר"
   },
   "colorLabels": {
     "primaryColor": "צבע עיקרי",
@@ -641,8 +656,8 @@
     "languageActive": "פעיל",
     "languageDisabled": "מושבת",
     "multilingualContent": "תוכן רב לשוני",
-    "aboutText": "אודותינו",
-    "aboutTextPlaceholder": "הזן מידע על החברה",
+    "aboutText": "טקסט «אודותינו»",
+    "aboutTextPlaceholder": "ספרו ללקוחות על המטבח, חומרי הגלם והסיפור שלכם...",
     "bannerButtonText": "טקסט כפתור הבאנר",
     "bannerButtonTextPlaceholder": "הזן טקסט הכפתור",
     "openTime": "שעת פתיחה",
@@ -696,7 +711,17 @@
       "hours": "על בסיס שעות פתיחת החנות",
       "halfDay": "חצי ראשון/חצי שני של היום",
       "disabled": "מושבת"
-    }
+    },
+    "aboutUsSection": "מקטע «אודותינו»",
+    "aboutUsVisibilityHint": "הצגה ומיקום בדף הבית מוגדרים תחת «ערכות נושא»",
+    "aboutTitle": "כותרת «אודותינו»",
+    "aboutTitlePlaceholder": "לדוגמה: אודות החנות שלנו",
+    "aboutUsPhotos": "תמונות למקטע «אודותינו»",
+    "aboutUsPhotosHint": "0 תמונות — טקסט בלבד, תמונה 1 — תמונה בודדת, 2+ תמונות — גלריה להחלקה",
+    "aboutUsAddPhotos": "הוסף תמונות",
+    "aboutUsPhotoUploaded": "התמונה הועלתה",
+    "aboutUsPhotoUploadError": "שגיאה בהעלאת התמונה",
+    "aboutUsPhotoTooLarge": "הקובץ גדול מדי (מקסימום 5MB)"
   },
   "systemSettings": {
     "canManageProducts": "ניהול מוצרים",
@@ -913,7 +938,13 @@
       "fromLabel": "מ-",
       "discountWord": "הנחה",
       "newProductNote": "ההנחות יישמרו עם יצירת המוצר",
-      "unitSuffix": { "100g": "ג'", "100ml": "מ\"ל", "kg": "ק\"ג", "piece": "יח'", "portion": "מנה" }
+      "unitSuffix": {
+        "100g": "ג'",
+        "100ml": "מ\"ל",
+        "kg": "ק\"ג",
+        "piece": "יח'",
+        "portion": "מנה"
+      }
     },
     "notifications": {
       "productCreated": "מוצר נוצר",

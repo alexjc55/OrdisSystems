@@ -85,3 +85,17 @@ ALTER TABLE IF EXISTS public.store_settings
   ADD COLUMN IF NOT EXISTS banner_image_url_en varchar(500),
   ADD COLUMN IF NOT EXISTS banner_image_url_he varchar(500),
   ADD COLUMN IF NOT EXISTS banner_image_url_ar varchar(500);
+
+-- About Us section content & visual homepage block order.
+-- Existing stores keep home_block_order = NULL and show_about_us = false.
+ALTER TABLE IF EXISTS public.store_settings
+  ADD COLUMN IF NOT EXISTS about_title varchar(255),
+  ADD COLUMN IF NOT EXISTS about_title_en varchar(255),
+  ADD COLUMN IF NOT EXISTS about_title_he varchar(255),
+  ADD COLUMN IF NOT EXISTS about_title_ar varchar(255),
+  ADD COLUMN IF NOT EXISTS show_about_us boolean DEFAULT false,
+  ADD COLUMN IF NOT EXISTS home_block_order jsonb;
+
+ALTER TABLE IF EXISTS public.themes
+  ADD COLUMN IF NOT EXISTS show_about_us boolean DEFAULT false,
+  ADD COLUMN IF NOT EXISTS home_block_order jsonb;

@@ -64,6 +64,7 @@ import { ru, enUS, he, ar } from "date-fns/locale";
 import { insertStoreSettingsSchema, type StoreSettings, type CategoryWithCount } from "@shared/schema";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import ThemeManager from "@/components/admin/theme-manager";
+import { AboutUsSettingsCard } from "@/components/admin/about-us-settings-card";
 import { TranslationManager } from "@/components/admin/translation-manager";
 import { CatalogImportModal } from "@/components/admin/catalog-import-modal";
 import { PushNotificationsPanel } from "@/components/PushNotificationsPanel";
@@ -376,6 +377,9 @@ const categorySchema = z.object({
 
 // Use the imported store settings schema with extended validation
 const storeSettingsSchema = insertStoreSettingsSchema.extend({
+  aboutTitle: z.string().optional(),
+  aboutText: z.string().optional(),
+  aboutUsPhotos: z.array(z.string()).optional(),
   contactEmail: z.string().email().optional().or(z.literal("")),
   bottomBanner1Link: z.string().url().optional().or(z.literal("")),
   bottomBanner2Link: z.string().url().optional().or(z.literal("")),
@@ -11433,7 +11437,11 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
       },
       deliveryInfo: getLocalizedFieldForAdmin(storeSettings, 'deliveryInfo', currentLanguage, storeSettings) || "",
       paymentInfo: getLocalizedFieldForAdmin(storeSettings, 'paymentInfo', currentLanguage, storeSettings) || "",
-      aboutText: getLocalizedFieldForAdmin(storeSettings, 'aboutText', currentLanguage, storeSettings) || "",
+      aboutTitle: getLocalizedFieldForAdmin(storeSettings, 'aboutTitle', currentLanguage, storeSettings) || "",
+      aboutText: currentLanguage === 'ru'
+        ? (storeSettings?.aboutTextRu || "")
+        : (storeSettings?.[`aboutText${currentLanguage.charAt(0).toUpperCase() + currentLanguage.slice(1)}`] || ""),
+      aboutUsPhotos: Array.isArray(storeSettings?.aboutUsPhotos) ? storeSettings.aboutUsPhotos : [],
       paymentMethods: storeSettings?.paymentMethods || [
         { name: "Наличными при получении", id: 1 },
         { name: "Банковской картой", id: 2 },
@@ -11466,7 +11474,6 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
       paymeTestMode: (storeSettings as any)?.paymentProviderConfig?.payme?.testMode !== false,
       paymeJ5Enabled: (storeSettings as any)?.paymentProviderConfig?.payme?.j5Enabled || false,
       paymeJ5BufferPercent: (storeSettings as any)?.paymentProviderConfig?.payme?.j5BufferPercent || 0,
-      aboutUsPhotos: storeSettings?.aboutUsPhotos || [],
       deliveryFee: storeSettings?.deliveryFee || "15.00",
       freeDeliveryFrom: storeSettings?.freeDeliveryFrom || "",
       deliveryTimeMode: storeSettings?.deliveryTimeMode || "hours",
@@ -11581,7 +11588,11 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           sunday: storeSettings?.deliveryHours?.sunday ?? null,
         },
         deliveryInfo: getLocalizedFieldForAdmin(storeSettings, 'deliveryInfo', currentLanguage, storeSettings) || "",
-        aboutText: getLocalizedFieldForAdmin(storeSettings, 'aboutText', currentLanguage, storeSettings) || "",
+        aboutTitle: getLocalizedFieldForAdmin(storeSettings, 'aboutTitle', currentLanguage, storeSettings) || "",
+        aboutText: currentLanguage === 'ru'
+          ? (storeSettings?.aboutTextRu || "")
+          : (storeSettings?.[`aboutText${currentLanguage.charAt(0).toUpperCase() + currentLanguage.slice(1)}`] || ""),
+        aboutUsPhotos: Array.isArray(storeSettings?.aboutUsPhotos) ? storeSettings.aboutUsPhotos : [],
         bannerButtonText: getLocalizedFieldForAdmin(storeSettings, 'bannerButtonText', currentLanguage, storeSettings) || "",
         paymentInfo: getLocalizedFieldForAdmin(storeSettings, 'paymentInfo', currentLanguage, storeSettings) || "",
         discountBadgeText: getLocalizedFieldForAdmin(storeSettings, 'discountBadgeText', currentLanguage, storeSettings) || "",
@@ -11590,7 +11601,6 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         whatsappDefaultMessage: getLocalizedFieldForAdmin(storeSettings, 'whatsappDefaultMessage', currentLanguage, storeSettings) || "",
         cartBannerText: getLocalizedFieldForAdmin(storeSettings, 'cartBannerText', currentLanguage, storeSettings) || "",
         paymentMethods: isStoreSettingsChange ? (storeSettings?.paymentMethods || []) : form.getValues('paymentMethods'),
-        aboutUsPhotos: storeSettings?.aboutUsPhotos || [],
         deliveryFee: storeSettings?.deliveryFee || "15.00",
         freeDeliveryFrom: storeSettings?.freeDeliveryFrom || "",
         deliveryTimeMode: storeSettings?.deliveryTimeMode || "hours",
@@ -11709,7 +11719,10 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           ...createMultilingualUpdate('welcomeTitle', data.welcomeTitle, currentLanguage),
           ...createMultilingualUpdate('storeDescription', data.storeDescription, currentLanguage),
           ...createMultilingualUpdate('deliveryInfo', data.deliveryInfo, currentLanguage),
-          ...createMultilingualUpdate('aboutText', data.aboutText, currentLanguage),
+          ...createMultilingualUpdate('aboutTitle', data.aboutTitle || '', currentLanguage),
+          ...(currentLanguage === 'ru'
+            ? { aboutTextRu: data.aboutText || '' }
+            : { [`aboutText${currentLanguage.charAt(0).toUpperCase() + currentLanguage.slice(1)}`]: data.aboutText || '' }),
           ...createMultilingualUpdate('bannerButtonText', data.bannerButtonText, currentLanguage),
           ...createMultilingualUpdate('paymentInfo', data.paymentInfo, currentLanguage),
           ...createMultilingualUpdate('discountBadgeText', data.discountBadgeText, currentLanguage),
@@ -11741,10 +11754,15 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           deliveryInfoEn: storeSettings?.deliveryInfoEn || '',
           deliveryInfoHe: storeSettings?.deliveryInfoHe || '',
           deliveryInfoAr: storeSettings?.deliveryInfoAr || '',
-          aboutText: storeSettings?.aboutText || '',
+          aboutTitle: storeSettings?.aboutTitle || '',
+          aboutTitleEn: storeSettings?.aboutTitleEn || '',
+          aboutTitleHe: storeSettings?.aboutTitleHe || '',
+          aboutTitleAr: storeSettings?.aboutTitleAr || '',
+          aboutTextRu: storeSettings?.aboutTextRu || '',
           aboutTextEn: storeSettings?.aboutTextEn || '',
           aboutTextHe: storeSettings?.aboutTextHe || '',
           aboutTextAr: storeSettings?.aboutTextAr || '',
+          aboutUsPhotos: Array.isArray(data.aboutUsPhotos) ? data.aboutUsPhotos : (storeSettings?.aboutUsPhotos || []),
           bannerButtonText: storeSettings?.bannerButtonText || '',
           bannerButtonTextEn: storeSettings?.bannerButtonTextEn || '',
           bannerButtonTextHe: storeSettings?.bannerButtonTextHe || '',
@@ -12271,7 +12289,14 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           </CollapsibleContent>
         </Collapsible>
 
-
+        {/* About Us Content & Photos */}
+        <AboutUsSettingsCard
+          form={form}
+          currentLanguage={currentLanguage}
+          isRTL={isRTL}
+          adminT={adminT}
+          visible={activeGroup === 'all' || activeGroup === 'store'}
+        />
 
         {/* Language Settings */}
         <Collapsible open={isLanguageSettingsOpen} onOpenChange={setIsLanguageSettingsOpen} className={`space-y-5 rounded-2xl border border-gray-200/80 border-s-4 border-s-orange-400/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] ${activeGroup !== 'all' && activeGroup !== 'store' ? 'hidden' : ''}`}>

@@ -407,7 +407,22 @@
     "advantageDescription": "Описание преимущества",
     "textBanner": "Текст",
     "imageBanner": "Изображение",
-    "nameRequired": "Введите название темы"
+    "nameRequired": "Введите название темы",
+    "homeBlocksOrderTitle": "Порядок блоков на главной странице",
+    "homeBlocksOrderDesc": "Перетаскивайте блоки или используйте стрелки, чтобы изменить их порядок. Шапка и подвал остаются на своих местах.",
+    "homeBlocksPreview": "Предпросмотр структуры",
+    "fixedHeaderLabel": "Шапка и верхний баннер (закреплены)",
+    "fixedFooterLabel": "Подвал сайта (закреплён)",
+    "homeBlockCategories": "Категории товаров",
+    "homeBlockCategoriesDesc": "Список или сетка категорий каталога",
+    "aboutUsBlock": "Блок «О нас»",
+    "aboutUsBlockDescription": "История магазина и галерея фотографий (текст и фото в «Настройках магазина»)",
+    "alwaysVisible": "Всегда",
+    "dragBlock": "Перетащить блок",
+    "moveBlockUp": "Переместить выше",
+    "moveBlockDown": "Переместить ниже",
+    "blockVisible": "Показан",
+    "blockHidden": "Скрыт"
   },
   "userDeletion": {
     "deleteUser": "Удалить пользователя",
@@ -616,7 +631,13 @@
       "fromLabel": "от",
       "discountWord": "скидка",
       "newProductNote": "Скидки будут сохранены при создании товара",
-      "unitSuffix": { "100g": "г", "100ml": "мл", "kg": "кг", "piece": "шт", "portion": "порц." }
+      "unitSuffix": {
+        "100g": "г",
+        "100ml": "мл",
+        "kg": "кг",
+        "piece": "шт",
+        "portion": "порц."
+      }
     },
     "statusDialog": {
       "title": "Изменить доступность товара",
@@ -1194,8 +1215,8 @@
     "languageActive": "Активен",
     "languageDisabled": "Отключен",
     "multilingualContent": "Многоязычный контент",
-    "aboutText": "О нас",
-    "aboutTextPlaceholder": "Введите информацию о компании",
+    "aboutText": "Текст «О нас»",
+    "aboutTextPlaceholder": "Расскажите покупателям о вашей кухне, продуктах и истории магазина...",
     "bannerButtonText": "Текст кнопки баннера",
     "bannerButtonTextPlaceholder": "Введите текст кнопки",
     "openTime": "Время открытия",
@@ -1249,7 +1270,17 @@
       "hours": "На основе времени работы магазина",
       "halfDay": "Первая/Вторая половина дня",
       "disabled": "Отключено"
-    }
+    },
+    "aboutUsSection": "Блок «О нас»",
+    "aboutUsVisibilityHint": "Видимость и расположение настраиваются в разделе «Темы»",
+    "aboutTitle": "Заголовок блока «О нас»",
+    "aboutTitlePlaceholder": "Например: О нашем магазине",
+    "aboutUsPhotos": "Фотографии блока «О нас»",
+    "aboutUsPhotosHint": "0 фото — только текст, 1 фото — одно изображение, 2+ фото — галерея с пролистыванием",
+    "aboutUsAddPhotos": "Добавить фото",
+    "aboutUsPhotoUploaded": "Фото загружено",
+    "aboutUsPhotoUploadError": "Ошибка загрузки фото",
+    "aboutUsPhotoTooLarge": "Файл слишком большой (макс. 5 МБ)"
   },
   "systemSettings": {
     "canManageProducts": "Управление товарами",

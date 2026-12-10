@@ -4,6 +4,7 @@ import { isAuthenticated } from "../../middleware/auth-guard";
 import { getDB } from "../../db";
 import { sql } from "drizzle-orm";
 import { insertThemeSchema } from "@shared/schema";
+import { sanitizeHomeBlockOrder, deriveInfoBlocksPosition } from "@shared/home-blocks";
 import { z } from "zod";
 import { deleteUploadFile, extractThemeImageUrls } from "../../utils/delete-upload-file";
 import { getDefaultLang, checkRequiredName, sendNameRequiredError } from "../../utils/lang-validation";
@@ -49,10 +50,14 @@ router.post('/admin/themes', isAuthenticated, async (req: any, res) => {
     const defaultLang = await getDefaultLang();
     const missingField = checkRequiredName(req.body, defaultLang);
     if (missingField) return sendNameRequiredError(res, missingField, defaultLang);
+    const sanitizedOrder = sanitizeHomeBlockOrder(req.body.homeBlockOrder);
     const bodyWithDefaults = {
       ...req.body,
       whatsappPhone: req.body.whatsappPhone || "",
-      whatsappMessage: req.body.whatsappMessage || "Здравствуйте! У меня есть вопрос по заказу."
+      whatsappMessage: req.body.whatsappMessage || "Здравствуйте! У меня есть вопрос по заказу.",
+      showAboutUs: req.body.showAboutUs ?? false,
+      homeBlockOrder: sanitizedOrder,
+      ...(sanitizedOrder ? { infoBlocksPosition: deriveInfoBlocksPosition(sanitizedOrder) } : {}),
     };
     const themeData = insertThemeSchema.parse(bodyWithDefaults);
 
@@ -106,6 +111,14 @@ router.put('/admin/themes/:id', isAuthenticated, async (req: any, res) => {
 
     Object.keys(body).forEach(key => {
       const val = body[key];
+      if (key === 'homeBlockOrder') {
+        const sanitized = sanitizeHomeBlockOrder(val);
+        if (sanitized) {
+          themeData.homeBlockOrder = sanitized;
+          themeData.infoBlocksPosition = deriveInfoBlocksPosition(sanitized);
+        }
+        return;
+      }
       if (val === null || val === undefined) return;
       // Slide image fields are clearable — user may want to remove a slide entirely
       // Other image/URL fields (logo, banners) are protected from accidental empty overwrites
@@ -186,6 +199,11 @@ router.put('/admin/themes/:id', isAuthenticated, async (req: any, res) => {
       if (themeData.showInfoBlocks !== undefined) updateFields.push(`show_info_blocks = ${themeData.showInfoBlocks}`);
       if (themeData.infoBlocksPosition !== undefined) updateFields.push(`info_blocks_position = '${themeData.infoBlocksPosition || 'top'}'`);
       if (themeData.showSpecialOffers !== undefined) updateFields.push(`show_special_offers = ${themeData.showSpecialOffers}`);
+      if (themeData.showAboutUs !== undefined) updateFields.push(`show_about_us = ${themeData.showAboutUs}`);
+      if (themeData.homeBlockOrder !== undefined) {
+        const orderJson = themeData.homeBlockOrder ? `'${JSON.stringify(themeData.homeBlockOrder).replace(/'/g, "''")}'::jsonb` : 'NULL';
+        updateFields.push(`home_block_order = ${orderJson}`);
+      }
       if (themeData.showCategoryMenu !== undefined) updateFields.push(`show_category_menu = ${themeData.showCategoryMenu}`);
       if (themeData.categoryDisplayStyle !== undefined) updateFields.push(`category_display_style = '${themeData.categoryDisplayStyle || 'default'}'`);
       if (themeData.productImageAspect !== undefined) updateFields.push(`product_image_aspect = '${themeData.productImageAspect || 'horizontal'}'`);
@@ -346,6 +364,8 @@ router.post('/admin/themes/:id/activate', isAuthenticated, async (req: any, res)
       `show_info_blocks = ${theme.showInfoBlocks ?? true}`,
       `info_blocks_position = '${theme.infoBlocksPosition || 'top'}'`,
       `show_special_offers = ${theme.showSpecialOffers ?? true}`,
+      `show_about_us = ${theme.showAboutUs ?? false}`,
+      `home_block_order = ${theme.homeBlockOrder && Array.isArray(theme.homeBlockOrder) && theme.homeBlockOrder.length > 0 ? `'${JSON.stringify(theme.homeBlockOrder).replace(/'/g, "''")}'::jsonb` : 'NULL'}`,
       `show_category_menu = ${theme.showCategoryMenu ?? true}`,
       `category_display_style = '${theme.categoryDisplayStyle || 'default'}'`,
       `product_image_aspect = '${theme.productImageAspect || 'horizontal'}'`,

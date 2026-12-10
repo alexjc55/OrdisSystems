@@ -1,0 +1,182 @@
+import { memo, useId } from "react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation, Pagination } from "swiper/modules";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { getMultilingualValue } from "@/components/ui/multilingual-store-settings";
+import type { Language } from "@/lib/i18n";
+
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
+
+interface AboutUsSectionProps {
+  storeSettings: any;
+  currentLanguage: string;
+}
+
+function getLocalizedAboutText(storeSettings: any, currentLanguage: Language): string {
+  if (!storeSettings) return "";
+
+  const fieldForLang = (lang: Language) => {
+    if (lang === "ru") return "aboutTextRu";
+    const cap = lang.charAt(0).toUpperCase() + lang.slice(1);
+    return `aboutText${cap}`;
+  };
+
+  const direct = storeSettings[fieldForLang(currentLanguage)];
+  if (typeof direct === "string" && direct.trim() !== "") return direct.trim();
+
+  const languageOrder: Language[] = (
+    storeSettings.languageOrder ||
+    storeSettings.enabledLanguages || ["ru", "en", "he", "ar"]
+  ) as Language[];
+  const enabledSet = new Set<string>(storeSettings.enabledLanguages || languageOrder);
+
+  for (const lang of languageOrder) {
+    if (lang === currentLanguage || !enabledSet.has(lang)) continue;
+    const val = storeSettings[fieldForLang(lang)];
+    if (typeof val === "string" && val.trim() !== "") return val.trim();
+  }
+
+  return "";
+}
+
+export const AboutUsSection = memo(function AboutUsSection({
+  storeSettings,
+  currentLanguage,
+}: AboutUsSectionProps) {
+  const uniqueId = useId().replace(/:/g, "");
+  if (!storeSettings || storeSettings.showAboutUs !== true) return null;
+
+  const lang = (currentLanguage || "ru") as Language;
+  const isRTL = lang === "he" || lang === "ar";
+
+  const title = getMultilingualValue(storeSettings, "aboutTitle", lang).trim();
+  const text = getLocalizedAboutText(storeSettings, lang);
+  const photos: string[] = Array.isArray(storeSettings.aboutUsPhotos)
+    ? storeSettings.aboutUsPhotos.filter((u: unknown): u is string => typeof u === "string" && u.trim() !== "")
+    : [];
+
+  if (!title && !text && photos.length === 0) {
+    return null;
+  }
+
+  const prevLabel =
+    lang === "en" ? "Previous photo" : lang === "he" ? "תמונה קודמת" : lang === "ar" ? "الصورة السابقة" : "Предыдущее фото";
+  const nextLabel =
+    lang === "en" ? "Next photo" : lang === "he" ? "תמונה הבאה" : lang === "ar" ? "الصورة التالية" : "Следующее фото";
+  const fallbackAlt =
+    title || (lang === "en" ? "About us" : lang === "he" ? "אודותינו" : lang === "ar" ? "من نحن" : "О нас");
+
+  const hasText = Boolean(title || text);
+  const prevBtnClass = `about-swiper-prev-${uniqueId}`;
+  const nextBtnClass = `about-swiper-next-${uniqueId}`;
+  const paginationClass = `about-swiper-pag-${uniqueId}`;
+
+  return (
+    <section
+      id="about-us"
+      dir={isRTL ? "rtl" : "ltr"}
+      className="my-10 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+      data-home-block="about_us"
+    >
+      <div
+        className={
+          photos.length > 0 && hasText
+            ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 p-6 sm:p-8 items-center"
+            : "p-6 sm:p-8"
+        }
+      >
+        {/* Text column */}
+        {hasText && (
+          <div className={photos.length > 0 ? "lg:col-span-6 space-y-4" : "max-w-3xl space-y-4"}>
+            {title && (
+              <h2 className={`text-2xl sm:text-3xl font-bold text-gray-900 leading-tight ${isRTL ? "text-right" : "text-left"}`}>
+                {title}
+              </h2>
+            )}
+            {text && (
+              <div
+                className={`text-gray-600 text-base sm:text-[17px] leading-relaxed whitespace-pre-line ${
+                  isRTL ? "text-right" : "text-left"
+                }`}
+              >
+                {text}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Photo column: only rendered when at least 1 photo exists */}
+        {photos.length === 1 && (
+          <div className={hasText ? "lg:col-span-6" : "max-w-3xl mx-auto"}>
+            <div className="overflow-hidden rounded-xl bg-gray-100 aspect-[4/3]">
+              <img
+                src={photos[0]}
+                alt={fallbackAlt}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        )}
+
+        {photos.length > 1 && (
+          <div className={hasText ? "lg:col-span-6 min-w-0" : "max-w-3xl mx-auto min-w-0"}>
+            <div className="relative group">
+              <Swiper
+                key={`${lang}-${photos.length}`}
+                modules={[Navigation, Pagination]}
+                slidesPerView={1}
+                spaceBetween={12}
+                dir={isRTL ? "rtl" : "ltr"}
+                navigation={{
+                  prevEl: `.${prevBtnClass}`,
+                  nextEl: `.${nextBtnClass}`,
+                }}
+                pagination={{
+                  clickable: true,
+                  el: `.${paginationClass}`,
+                }}
+                className="w-full rounded-xl overflow-hidden bg-gray-100"
+              >
+                {photos.map((photoUrl, idx) => (
+                  <SwiperSlide key={`${photoUrl}-${idx}`}>
+                    <div className="aspect-[4/3] w-full bg-gray-100">
+                      <img
+                        src={photoUrl}
+                        alt={`${fallbackAlt} ${idx + 1}`}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+
+              <button
+                type="button"
+                aria-label={prevLabel}
+                className={`${prevBtnClass} absolute top-1/2 -translate-y-1/2 start-3 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-800 shadow-md flex items-center justify-center transition-opacity disabled:opacity-35`}
+              >
+                {isRTL ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+              </button>
+              <button
+                type="button"
+                aria-label={nextLabel}
+                className={`${nextBtnClass} absolute top-1/2 -translate-y-1/2 end-3 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-800 shadow-md flex items-center justify-center transition-opacity disabled:opacity-35`}
+              >
+                {isRTL ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+              </button>
+
+              <div
+                className={`${paginationClass} flex items-center justify-center gap-1.5 mt-3`}
+                style={{ direction: "ltr" }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+});

@@ -408,7 +408,22 @@
     "iconGifts": "الهدايا",
     "iconPleasure": "المتعة",
     "advantageDescription": "وصف الميزة",
-    "nameRequired": "يرجى إدخال اسم السمة"
+    "nameRequired": "يرجى إدخال اسم السمة",
+    "homeBlocksOrderTitle": "ترتيب أقسام الصفحة الرئيسية",
+    "homeBlocksOrderDesc": "اسحب الأقسام أو استخدم الأسهم لتغيير الترتيب. تبقى الترويسة والتذييل ثابتين.",
+    "homeBlocksPreview": "معاينة هيكل الصفحة",
+    "fixedHeaderLabel": "الترويسة والبانر العلوي (ثابت)",
+    "fixedFooterLabel": "تذييل الموقع (ثابت)",
+    "homeBlockCategories": "فئات المنتجات",
+    "homeBlockCategoriesDesc": "شبكة أو شريط فئات الكتالوج",
+    "aboutUsBlock": "من نحن",
+    "aboutUsBlockDescription": "قصة المتجر ومعرض الصور (يُعدَّل المحتوى في إعدادات المتجر)",
+    "alwaysVisible": "دائمًا ظاهر",
+    "dragBlock": "سحب القسم",
+    "moveBlockUp": "نقل لأعلى",
+    "moveBlockDown": "نقل لأسفل",
+    "blockVisible": "ظاهر",
+    "blockHidden": "مخفي"
   },
   "colorLabels": {
     "primaryColor": "اللون الأساسي",
@@ -613,7 +628,13 @@
       "fromLabel": "من",
       "discountWord": "خصم",
       "newProductNote": "سيتم حفظ الخصومات عند إنشاء المنتج",
-      "unitSuffix": { "100g": "غ", "100ml": "مل", "kg": "كغ", "piece": "قطعة", "portion": "حصة" }
+      "unitSuffix": {
+        "100g": "غ",
+        "100ml": "مل",
+        "kg": "كغ",
+        "piece": "قطعة",
+        "portion": "حصة"
+      }
     }
   },
   "categories": {
@@ -1007,8 +1028,8 @@
     "languageActive": "نشط",
     "languageDisabled": "معطل",
     "multilingualContent": "المحتوى متعدد اللغات",
-    "aboutText": "معلومات عنا",
-    "aboutTextPlaceholder": "أدخل معلومات الشركة",
+    "aboutText": "نص «من نحن»",
+    "aboutTextPlaceholder": "شارك عملاءك قصة متجركم ومنتجاتكم...",
     "bannerButtonText": "نص زر البانر",
     "bannerButtonTextPlaceholder": "أدخل نص الزر",
     "availableLanguages": "اللغات المتاحة",
@@ -1069,7 +1090,17 @@
       "hours": "بناءً على ساعات عمل المتجر",
       "halfDay": "النصف الأول/الثاني من اليوم",
       "disabled": "معطل"
-    }
+    },
+    "aboutUsSection": "قسم «من نحن»",
+    "aboutUsVisibilityHint": "يتم ضبط الإظهار والترتيب في قسم «السمات»",
+    "aboutTitle": "عنوان «من نحن»",
+    "aboutTitlePlaceholder": "مثال: عن متجرنا",
+    "aboutUsPhotos": "صور قسم «من نحن»",
+    "aboutUsPhotosHint": "0 صور — نص فقط، صورة واحدة — صورة مفردة، صورتان أو أكثر — معرض قابل للتمرير",
+    "aboutUsAddPhotos": "إضافة صور",
+    "aboutUsPhotoUploaded": "تم رفع الصورة",
+    "aboutUsPhotoUploadError": "فشل رفع الصورة",
+    "aboutUsPhotoTooLarge": "حجم الملف كبير جدًا (الحد الأقصى 5 ميجابايت)"
   },
   "systemSettings": {
     "canManageProducts": "إدارة المنتجات",
