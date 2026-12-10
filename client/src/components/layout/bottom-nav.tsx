@@ -309,7 +309,7 @@ export function BottomNav() {
           </div>
 
           {/* Scrollable fullscreen body below fixed header */}
-          <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-4 pb-5 space-y-4">
+          <div className="relative z-10 flex-1 overflow-y-auto px-4 pt-6 pb-5 space-y-4">
             {isOnAdminArea ? (() => {
               const adminPrimary = [
                 { id: 'products', visible: hasAdminPerm('canManageProducts'), icon: Package, label: adminT('tabs.products'), badgeClass: 'bg-emerald-100 text-emerald-600' },
@@ -493,7 +493,7 @@ export function BottomNav() {
                 </div>
 
                 {user ? (
-                  <Link href="/profile" onClick={() => setIsMenuOpen(false)}>
+                  <Link href="/profile" onClick={() => setIsMenuOpen(false)} className="block border-t border-gray-200/85">
                     <div
                       className={`w-full min-h-[58px] flex items-center gap-3.5 px-3.5 py-3 text-[16px] transition-colors cursor-pointer ${
                         isActive("/profile")
@@ -509,7 +509,7 @@ export function BottomNav() {
                     </div>
                   </Link>
                 ) : (
-                  <Link href="/auth" onClick={() => setIsMenuOpen(false)}>
+                  <Link href="/auth" onClick={() => setIsMenuOpen(false)} className="block border-t border-gray-200/85">
                     <div className="w-full min-h-[58px] flex items-center gap-3.5 px-3.5 py-3 text-[16px] font-semibold bg-white hover:bg-gray-50 text-gray-900 transition-colors cursor-pointer">
                       <span className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                         <User className="w-[18px] h-[18px]" />
