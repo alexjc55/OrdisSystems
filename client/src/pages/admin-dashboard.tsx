@@ -6119,7 +6119,7 @@ export default function AdminDashboard() {
                                         setEditingProduct(product);
                                         setIsProductFormOpen(true);
                                       }}
-                                      className="flex items-center gap-3 w-full text-right group cursor-pointer p-0 border-0 bg-transparent"
+                                      className="flex flex-row-reverse items-center justify-start gap-3 w-full text-right group cursor-pointer p-0 border-0 bg-transparent"
                                     >
                                       {product.imageUrl ? (
                                         <img
@@ -6150,7 +6150,7 @@ export default function AdminDashboard() {
                                         setEditingProduct(product);
                                         setIsProductFormOpen(true);
                                       }}
-                                      className="flex items-center gap-3 w-full text-left group cursor-pointer p-0 border-0 bg-transparent"
+                                      className="flex items-center justify-start gap-3 w-full text-left group cursor-pointer p-0 border-0 bg-transparent"
                                     >
                                       {product.imageUrl ? (
                                         <img
