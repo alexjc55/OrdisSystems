@@ -5291,7 +5291,7 @@ export default function AdminDashboard() {
 
   return (
     <div className={`min-h-screen bg-[#f8f9fb] pt-16`} dir={isRTL ? 'rtl' : 'ltr'}>
-      <Header />
+      <Header onOpenAdminMenu={() => setIsMobileSidebarOpen(true)} />
 
       {/* Branch limit exceeded — WORKER blocking overlay */}
       {branchesEnabled && branchOverLimit && !isAdmin && (
@@ -5625,37 +5625,21 @@ export default function AdminDashboard() {
 
         {/* Main Workspace */}
         <div className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-7 max-w-[1400px]">
-          {/* Mobile Compact Top Navigation Trigger */}
-          <div className="flex md:hidden items-center gap-3 mb-4">
-            <button
-              type="button"
-              onClick={() => setIsMobileSidebarOpen(true)}
-              className="w-full flex items-center !justify-start gap-3 bg-white border border-gray-200/90 rounded-2xl px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] active:scale-[0.99] transition-all"
-            >
-              <span className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
-                <Menu className="w-5 h-5" />
-              </span>
-              <div className="flex-1 min-w-0 text-start">
-                <div className="text-[11px] font-medium text-gray-400 leading-tight">
-                  {activeSubItem ? adminT('tabs.settings') : adminT('dashboard.title')}
-                </div>
-                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 truncate mt-0.5">
-                  {activeSubItem && (
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${activeSubItem.dotClass}`} />
-                  )}
-                  <span className="truncate">
-                    {activeSubItem ? activeSubItem.label : (activePrimaryItem?.label || adminT('dashboard.title'))}
-                  </span>
-                </div>
-              </div>
-              {activePrimaryItem?.badge !== undefined && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums shrink-0">
-                  {activePrimaryItem.badge}
-                </span>
-              )}
-              <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-            </button>
-          </div>
+          {/* Subtle 1-line breadcrumb on mobile when inside a Settings sub-section */}
+          {activeSubItem && (
+            <div className="flex md:hidden items-center gap-1.5 mb-3 px-1">
+              <button
+                type="button"
+                onClick={() => setIsMobileSidebarOpen(true)}
+                className="inline-flex items-center !justify-start gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 bg-transparent border-0 p-0"
+              >
+                <span>{adminT('tabs.settings')}</span>
+                <span className="text-gray-300">/</span>
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${activeSubItem.dotClass}`} />
+                <span className="text-gray-900 font-semibold">{activeSubItem.label}</span>
+              </button>
+            </div>
+          )}
 
           <div className="hidden md:block mb-5 sm:mb-6">
             <div className={`flex flex-col sm:flex-row sm:items-center ${isRTL ? 'sm:flex-row-reverse' : ''} justify-between gap-3`}>

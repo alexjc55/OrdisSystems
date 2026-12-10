@@ -48,9 +48,10 @@ import type { PublicUser as UserType } from "@shared/user-dto";
 
 interface HeaderProps {
   onResetView?: () => void;
+  onOpenAdminMenu?: () => void;
 }
 
-export default function Header({ onResetView }: HeaderProps) {
+export default function Header({ onResetView, onOpenAdminMenu }: HeaderProps) {
   const [location] = useLocation();
   const isAdminRoute = location === "/admin" || location.startsWith("/admin/");
   const { user, logoutMutation } = useAuth();
@@ -177,6 +178,16 @@ export default function Header({ onResetView }: HeaderProps) {
       <div className={`${isAdminRoute ? 'max-w-[1360px]' : 'max-w-[1023px]'} mx-auto px-4 sm:px-6 lg:px-8`}>
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center min-w-0 flex-1">
+            {onOpenAdminMenu && (
+              <button
+                type="button"
+                onClick={onOpenAdminMenu}
+                className="md:hidden me-2.5 w-9 h-9 rounded-xl flex items-center justify-center text-gray-700 hover:bg-gray-100 active:bg-gray-200/70 transition-colors shrink-0"
+                aria-label="Admin menu"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
             <Link href="/" onClick={() => onResetView?.()}>
               <div className="flex items-center cursor-pointer">
                 {(() => {
