@@ -735,7 +735,12 @@
     "richTextColor": "צבע טקסט",
     "richTextLink": "הוסף קישור",
     "richTextUnlink": "הסר קישור",
-    "richTextClear": "נקה עיצוב"
+    "richTextClear": "נקה עיצוב",
+    "aboutUsWaveBg": "רקע גלים בצבע ערכת הנושא",
+    "aboutUsWaveBgHint": "כאשר כבוי — רקע לבן קלאסי",
+    "aboutUsPhotoOrientation": "כיוון התמונות",
+    "aboutUsPhotoHorizontal": "אופקיות",
+    "aboutUsPhotoVertical": "אנכיות"
   },
   "systemSettings": {
     "canManageProducts": "ניהול מוצרים",

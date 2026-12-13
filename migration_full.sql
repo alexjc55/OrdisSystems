@@ -99,3 +99,8 @@ ALTER TABLE IF EXISTS public.store_settings
 ALTER TABLE IF EXISTS public.themes
   ADD COLUMN IF NOT EXISTS show_about_us boolean DEFAULT false,
   ADD COLUMN IF NOT EXISTS home_block_order jsonb;
+
+-- About Us display options: photo orientation (horizontal/vertical) and themed wave background toggle.
+ALTER TABLE IF EXISTS public.store_settings
+  ADD COLUMN IF NOT EXISTS about_us_photo_orientation varchar(20) DEFAULT 'horizontal',
+  ADD COLUMN IF NOT EXISTS about_us_wave_bg boolean DEFAULT true;

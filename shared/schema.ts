@@ -228,6 +228,8 @@ export const storeSettings = pgTable("store_settings", {
   deliveryInfo: text("delivery_info"),
   paymentInfo: text("payment_info"),
   aboutUsPhotos: jsonb("about_us_photos").$type<string[]>(), // Array of photo URLs
+  aboutUsPhotoOrientation: varchar("about_us_photo_orientation", { length: 20 }).default("horizontal"), // "horizontal" | "vertical"
+  aboutUsWaveBg: boolean("about_us_wave_bg").default(true),
   aboutTitle: varchar("about_title", { length: 255 }),
   aboutTitleEn: varchar("about_title_en", { length: 255 }),
   aboutTitleHe: varchar("about_title_he", { length: 255 }),
@@ -962,6 +964,8 @@ export const insertStoreSettingsSchema = createInsertSchema(storeSettings).omit(
   enabledLanguages: z.array(z.string()).optional(),
   languageOrder: z.array(z.string()).optional(),
   aboutUsPhotos: z.array(z.string()).nullable().optional(),
+  aboutUsPhotoOrientation: z.enum(["horizontal", "vertical"]).optional(),
+  aboutUsWaveBg: z.boolean().optional(),
   homeBlockOrder: z.array(z.string()).nullable().optional(),
 });
 

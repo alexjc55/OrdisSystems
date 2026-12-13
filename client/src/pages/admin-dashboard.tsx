@@ -380,6 +380,8 @@ const storeSettingsSchema = insertStoreSettingsSchema.extend({
   aboutTitle: z.string().optional(),
   aboutText: z.string().optional(),
   aboutUsPhotos: z.array(z.string()).optional(),
+  aboutUsPhotoOrientation: z.enum(["horizontal", "vertical"]).optional(),
+  aboutUsWaveBg: z.boolean().optional(),
   contactEmail: z.string().email().optional().or(z.literal("")),
   bottomBanner1Link: z.string().url().optional().or(z.literal("")),
   bottomBanner2Link: z.string().url().optional().or(z.literal("")),
@@ -11442,6 +11444,8 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
         ? (storeSettings?.aboutTextRu || "")
         : (storeSettings?.[`aboutText${currentLanguage.charAt(0).toUpperCase() + currentLanguage.slice(1)}`] || ""),
       aboutUsPhotos: Array.isArray(storeSettings?.aboutUsPhotos) ? storeSettings.aboutUsPhotos : [],
+      aboutUsPhotoOrientation: storeSettings?.aboutUsPhotoOrientation === "vertical" ? "vertical" : "horizontal",
+      aboutUsWaveBg: storeSettings?.aboutUsWaveBg !== false,
       paymentMethods: storeSettings?.paymentMethods || [
         { name: "Наличными при получении", id: 1 },
         { name: "Банковской картой", id: 2 },
@@ -11593,6 +11597,8 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           ? (storeSettings?.aboutTextRu || "")
           : (storeSettings?.[`aboutText${currentLanguage.charAt(0).toUpperCase() + currentLanguage.slice(1)}`] || ""),
         aboutUsPhotos: Array.isArray(storeSettings?.aboutUsPhotos) ? storeSettings.aboutUsPhotos : [],
+        aboutUsPhotoOrientation: storeSettings?.aboutUsPhotoOrientation === "vertical" ? "vertical" : "horizontal",
+        aboutUsWaveBg: storeSettings?.aboutUsWaveBg !== false,
         bannerButtonText: getLocalizedFieldForAdmin(storeSettings, 'bannerButtonText', currentLanguage, storeSettings) || "",
         paymentInfo: getLocalizedFieldForAdmin(storeSettings, 'paymentInfo', currentLanguage, storeSettings) || "",
         discountBadgeText: getLocalizedFieldForAdmin(storeSettings, 'discountBadgeText', currentLanguage, storeSettings) || "",
@@ -11763,6 +11769,8 @@ function StoreSettingsForm({ storeSettings, onSubmit, isLoading, testEmailMutati
           aboutTextHe: storeSettings?.aboutTextHe || '',
           aboutTextAr: storeSettings?.aboutTextAr || '',
           aboutUsPhotos: Array.isArray(data.aboutUsPhotos) ? data.aboutUsPhotos : (storeSettings?.aboutUsPhotos || []),
+          aboutUsPhotoOrientation: data.aboutUsPhotoOrientation === "vertical" ? "vertical" : "horizontal",
+          aboutUsWaveBg: data.aboutUsWaveBg !== false,
           bannerButtonText: storeSettings?.bannerButtonText || '',
           bannerButtonTextEn: storeSettings?.bannerButtonTextEn || '',
           bannerButtonTextHe: storeSettings?.bannerButtonTextHe || '',

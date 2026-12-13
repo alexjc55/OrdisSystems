@@ -1114,7 +1114,12 @@
     "richTextColor": "لون النص",
     "richTextLink": "إدراج رابط",
     "richTextUnlink": "إزالة الرابط",
-    "richTextClear": "مسح التنسيق"
+    "richTextClear": "مسح التنسيق",
+    "aboutUsWaveBg": "خلفية أمواج بلون السمة",
+    "aboutUsWaveBgHint": "عند الإيقاف — خلفية بيضاء كلاسيكية",
+    "aboutUsPhotoOrientation": "اتجاه الصور",
+    "aboutUsPhotoHorizontal": "أفقية",
+    "aboutUsPhotoVertical": "عمودية"
   },
   "systemSettings": {
     "canManageProducts": "إدارة المنتجات",

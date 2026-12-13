@@ -73,6 +73,21 @@ export const AboutUsSection = memo(function AboutUsSection({
     title || (lang === "en" ? "About us" : lang === "he" ? "אודותינו" : lang === "ar" ? "من نحن" : "О нас");
 
   const hasText = Boolean(title || textHasContent);
+  const useWaveBg = storeSettings.aboutUsWaveBg !== false;
+  const isVerticalPhotos = storeSettings.aboutUsPhotoOrientation === "vertical";
+  const photoAspectClass = isVerticalPhotos ? "aspect-[3/4]" : "aspect-[4/3]";
+  const photoWrapperClass = isVerticalPhotos
+    ? hasText
+      ? "lg:col-span-5 max-w-[360px] w-full mx-auto min-w-0"
+      : "max-w-[380px] w-full mx-auto min-w-0"
+    : hasText
+      ? "lg:col-span-6 min-w-0"
+      : "max-w-3xl mx-auto min-w-0";
+  const textColClass = photos.length > 0
+    ? isVerticalPhotos
+      ? "lg:col-span-7 space-y-4"
+      : "lg:col-span-6 space-y-4"
+    : "max-w-3xl space-y-4";
   const prevBtnClass = `about-swiper-prev-${uniqueId}`;
   const nextBtnClass = `about-swiper-next-${uniqueId}`;
   const paginationClass = `about-swiper-pag-${uniqueId}`;
@@ -81,44 +96,45 @@ export const AboutUsSection = memo(function AboutUsSection({
     <section
       id="about-us"
       dir={isRTL ? "rtl" : "ltr"}
-      className="relative my-10 rounded-2xl shadow-sm border overflow-hidden"
-      style={{
-        backgroundColor: "color-mix(in srgb, var(--color-primary, #ff6600) 4%, #ffffff)",
-        borderColor: "color-mix(in srgb, var(--color-primary, #ff6600) 14%, #e5e7eb)",
-        ["--swiper-pagination-color" as any]: "var(--color-primary, #ff6600)",
-      }}
+      className={
+        useWaveBg
+          ? "relative my-10 rounded-2xl shadow-sm border overflow-hidden"
+          : "relative my-10 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+      }
+      style={
+        useWaveBg
+          ? {
+              backgroundColor: "color-mix(in srgb, var(--color-primary, #ff6600) 4%, #ffffff)",
+              borderColor: "color-mix(in srgb, var(--color-primary, #ff6600) 14%, #e5e7eb)",
+              ["--swiper-pagination-color" as any]: "var(--color-primary, #ff6600)",
+            }
+          : {
+              ["--swiper-pagination-color" as any]: "var(--color-primary, #ff6600)",
+            }
+      }
       data-home-block="about_us"
     >
-      {/* Decorative themed waves background (matches mobile menu style) */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <svg
-          viewBox="0 0 1200 120"
-          preserveAspectRatio="none"
-          className="absolute top-0 left-0 right-0 w-full h-[90px] sm:h-[120px]"
-        >
-          <path
-            d="M0,0 L1200,0 L1200,48 C890,98 460,14 0,72 Z"
-            fill="var(--color-primary, #ff6600)"
-            fillOpacity="0.065"
-          />
-        </svg>
-        <svg
-          viewBox="0 0 1200 220"
-          preserveAspectRatio="none"
-          className="absolute bottom-0 left-0 right-0 w-full h-[150px] sm:h-[210px]"
-        >
-          <path
-            d="M0,115 C290,45 585,175 920,105 C1045,80 1135,90 1200,100 L1200,220 L0,220 Z"
-            fill="var(--color-primary, #ff6600)"
-            fillOpacity="0.085"
-          />
-          <path
-            d="M0,152 C340,95 675,200 1200,130 L1200,220 L0,220 Z"
-            fill="var(--color-primary, #ff6600)"
-            fillOpacity="0.12"
-          />
-        </svg>
-      </div>
+      {/* Decorative themed waves background (bottom only) */}
+      {useWaveBg && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <svg
+            viewBox="0 0 1200 220"
+            preserveAspectRatio="none"
+            className="absolute bottom-0 left-0 right-0 w-full h-[150px] sm:h-[210px]"
+          >
+            <path
+              d="M0,115 C290,45 585,175 920,105 C1045,80 1135,90 1200,100 L1200,220 L0,220 Z"
+              fill="var(--color-primary, #ff6600)"
+              fillOpacity="0.085"
+            />
+            <path
+              d="M0,152 C340,95 675,200 1200,130 L1200,220 L0,220 Z"
+              fill="var(--color-primary, #ff6600)"
+              fillOpacity="0.12"
+            />
+          </svg>
+        </div>
+      )}
 
       <div
         className={
@@ -129,7 +145,7 @@ export const AboutUsSection = memo(function AboutUsSection({
       >
         {/* Text column */}
         {hasText && (
-          <div className={photos.length > 0 ? "lg:col-span-6 space-y-4" : "max-w-3xl space-y-4"}>
+          <div className={textColClass}>
             {title && (
               <h2 className={`text-2xl sm:text-3xl font-bold text-gray-900 leading-tight ${isRTL ? "text-right" : "text-left"}`}>
                 {title}
@@ -167,8 +183,8 @@ export const AboutUsSection = memo(function AboutUsSection({
 
         {/* Photo column: only rendered when at least 1 photo exists */}
         {photos.length === 1 && (
-          <div className={hasText ? "lg:col-span-6" : "max-w-3xl mx-auto"}>
-            <div className="overflow-hidden rounded-xl bg-gray-100 aspect-[4/3]">
+          <div className={photoWrapperClass}>
+            <div className={`overflow-hidden rounded-xl bg-gray-100 ${photoAspectClass}`}>
               <img
                 src={photos[0]}
                 alt={fallbackAlt}
@@ -180,10 +196,10 @@ export const AboutUsSection = memo(function AboutUsSection({
         )}
 
         {photos.length > 1 && (
-          <div className={hasText ? "lg:col-span-6 min-w-0" : "max-w-3xl mx-auto min-w-0"}>
+          <div className={photoWrapperClass}>
             <div className="relative group">
               <Swiper
-                key={`${lang}-${photos.length}`}
+                key={`${lang}-${photos.length}-${isVerticalPhotos ? "v" : "h"}`}
                 modules={[Navigation, Pagination]}
                 slidesPerView={1}
                 spaceBetween={12}
@@ -200,7 +216,7 @@ export const AboutUsSection = memo(function AboutUsSection({
               >
                 {photos.map((photoUrl, idx) => (
                   <SwiperSlide key={`${photoUrl}-${idx}`}>
-                    <div className="aspect-[4/3] w-full bg-gray-100">
+                    <div className={`${photoAspectClass} w-full bg-gray-100`}>
                       <img
                         src={photoUrl}
                         alt={`${fallbackAlt} ${idx + 1}`}

@@ -2,11 +2,12 @@ import { useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
-import { ChevronDown, ChevronUp, Info, Languages, Loader2, Trash2, Upload, ArrowUp, ArrowDown } from "lucide-react";
+import { ChevronDown, ChevronUp, Info, Languages, Loader2, Trash2, Upload, ArrowUp, ArrowDown, RectangleHorizontal, RectangleVertical } from "lucide-react";
 
 interface AboutUsSettingsCardProps {
   form: UseFormReturn<any>;
@@ -176,6 +177,75 @@ export function AboutUsSettingsCard({
             </FormItem>
           )}
         />
+
+        {/* Display options: wave background toggle & photo orientation */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-gray-50/70 p-4">
+          <FormField
+            control={form.control}
+            name="aboutUsWaveBg"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between gap-3 space-y-0">
+                <div className="space-y-0.5">
+                  <FormLabel className="text-sm font-medium text-gray-900">
+                    {adminT("storeSettings.aboutUsWaveBg")}
+                  </FormLabel>
+                  <p className="text-xs text-gray-500">
+                    {adminT("storeSettings.aboutUsWaveBgHint")}
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value !== false}
+                    onCheckedChange={(checked) => field.onChange(checked)}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="aboutUsPhotoOrientation"
+            render={({ field }) => {
+              const current = field.value === "vertical" ? "vertical" : "horizontal";
+              return (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-sm font-medium text-gray-900">
+                    {adminT("storeSettings.aboutUsPhotoOrientation")}
+                  </FormLabel>
+                  <FormControl>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => field.onChange("horizontal")}
+                        className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                          current === "horizontal"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                        }`}
+                      >
+                        <RectangleHorizontal className="h-4 w-4 shrink-0" />
+                        <span>{adminT("storeSettings.aboutUsPhotoHorizontal")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => field.onChange("vertical")}
+                        className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                          current === "vertical"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                        }`}
+                      >
+                        <RectangleVertical className="h-4 w-4 shrink-0" />
+                        <span>{adminT("storeSettings.aboutUsPhotoVertical")}</span>
+                      </button>
+                    </div>
+                  </FormControl>
+                </FormItem>
+              );
+            }}
+          />
+        </div>
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

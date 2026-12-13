@@ -798,7 +798,12 @@
     "richTextColor": "Text color",
     "richTextLink": "Insert link",
     "richTextUnlink": "Remove link",
-    "richTextClear": "Clear formatting"
+    "richTextClear": "Clear formatting",
+    "aboutUsWaveBg": "Themed wave background",
+    "aboutUsWaveBgHint": "When off, uses a plain white card",
+    "aboutUsPhotoOrientation": "Photo orientation",
+    "aboutUsPhotoHorizontal": "Horizontal",
+    "aboutUsPhotoVertical": "Vertical"
   },
   "themes": {
     "title": "Theme Management",

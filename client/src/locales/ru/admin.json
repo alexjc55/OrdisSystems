@@ -1294,7 +1294,12 @@
     "richTextColor": "Цвет текста",
     "richTextLink": "Вставить ссылку",
     "richTextUnlink": "Удалить ссылку",
-    "richTextClear": "Очистить форматирование"
+    "richTextClear": "Очистить форматирование",
+    "aboutUsWaveBg": "Фон с волнами в цвете темы",
+    "aboutUsWaveBgHint": "Если выключено — классический белый фон",
+    "aboutUsPhotoOrientation": "Ориентация фотографий",
+    "aboutUsPhotoHorizontal": "Горизонтальные",
+    "aboutUsPhotoVertical": "Вертикальные"
   },
   "systemSettings": {
     "canManageProducts": "Управление товарами",
