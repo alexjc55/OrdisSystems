@@ -81,14 +81,50 @@ export const AboutUsSection = memo(function AboutUsSection({
     <section
       id="about-us"
       dir={isRTL ? "rtl" : "ltr"}
-      className="my-10 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+      className="relative my-10 rounded-2xl shadow-sm border overflow-hidden"
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--color-primary, #ff6600) 4%, #ffffff)",
+        borderColor: "color-mix(in srgb, var(--color-primary, #ff6600) 14%, #e5e7eb)",
+        ["--swiper-pagination-color" as any]: "var(--color-primary, #ff6600)",
+      }}
       data-home-block="about_us"
     >
+      {/* Decorative themed waves background (matches mobile menu style) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <svg
+          viewBox="0 0 1200 120"
+          preserveAspectRatio="none"
+          className="absolute top-0 left-0 right-0 w-full h-[90px] sm:h-[120px]"
+        >
+          <path
+            d="M0,0 L1200,0 L1200,48 C890,98 460,14 0,72 Z"
+            fill="var(--color-primary, #ff6600)"
+            fillOpacity="0.065"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 1200 220"
+          preserveAspectRatio="none"
+          className="absolute bottom-0 left-0 right-0 w-full h-[150px] sm:h-[210px]"
+        >
+          <path
+            d="M0,115 C290,45 585,175 920,105 C1045,80 1135,90 1200,100 L1200,220 L0,220 Z"
+            fill="var(--color-primary, #ff6600)"
+            fillOpacity="0.085"
+          />
+          <path
+            d="M0,152 C340,95 675,200 1200,130 L1200,220 L0,220 Z"
+            fill="var(--color-primary, #ff6600)"
+            fillOpacity="0.12"
+          />
+        </svg>
+      </div>
+
       <div
         className={
           photos.length > 0 && hasText
-            ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 p-6 sm:p-8 items-center"
-            : "p-6 sm:p-8"
+            ? "relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 p-6 sm:p-8 items-center"
+            : "relative z-10 p-6 sm:p-8"
         }
       >
         {/* Text column */}
