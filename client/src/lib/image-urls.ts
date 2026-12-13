@@ -3,7 +3,7 @@ import type { SyntheticEvent } from "react";
 const THUMBNAIL_SOURCE_RE = /^(\/uploads\/(?:optimized|images)\/)([^/?#]+)\.(jpe?g|webp)(\?.*)?$/i;
 
 /**
- * Returns the 200x200 thumbnail URL for uploaded JPEG/WebP images.
+ * Returns the 400x400 thumbnail URL for uploaded JPEG/WebP images.
  * PNG files stay on their optimized URL to preserve alpha transparency,
  * and external URLs are returned unchanged.
  */

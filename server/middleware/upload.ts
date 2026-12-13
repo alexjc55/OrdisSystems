@@ -46,15 +46,27 @@ async function isPngImage(inputPath: string): Promise<boolean> {
   }
 }
 
-async function generateThumbnail(inputPath: string, outputPath: string, size: number = 200): Promise<void> {
+const THUMBNAIL_SIZE = 400;
+
+async function generateThumbnail(inputPath: string, outputPath: string, size: number = THUMBNAIL_SIZE): Promise<void> {
   try {
     await sharp(inputPath)
       .resize(size, size, { fit: 'cover', position: 'center' })
-      .jpeg({ quality: 70, progressive: true })
+      .jpeg({ quality: 82, progressive: true })
       .toFile(outputPath);
   } catch (error) {
     console.error('Thumbnail generation failed:', error);
     fs.copyFileSync(inputPath, outputPath);
+  }
+}
+
+async function needsThumbnailRegeneration(thumbnailPath: string, targetSize: number = THUMBNAIL_SIZE): Promise<boolean> {
+  if (!fs.existsSync(thumbnailPath)) return true;
+  try {
+    const meta = await sharp(thumbnailPath).metadata();
+    return !meta.width || !meta.height || meta.width < targetSize || meta.height < targetSize;
+  } catch {
+    return true;
   }
 }
 
@@ -123,7 +135,7 @@ export async function processUploadedImage(req: any, res: any, next: any) {
       await optimizeImage(originalPath, optimizedPath, 80, 800);
     }
 
-    await generateThumbnail(originalPath, thumbnailPath, 200);
+    await generateThumbnail(originalPath, thumbnailPath, THUMBNAIL_SIZE);
 
     const originalSize = fs.statSync(originalPath).size;
     const optimizedSize = fs.statSync(optimizedPath).size;
@@ -141,4 +153,4 @@ export async function processUploadedImage(req: any, res: any, next: any) {
   }
 }
 
-export { optimizeImage, optimizeImagePng, isPngImage, generateThumbnail, uploadsDir, optimizedDir, thumbnailsDir };
+export { optimizeImage, optimizeImagePng, isPngImage, generateThumbnail, needsThumbnailRegeneration, THUMBNAIL_SIZE, uploadsDir, optimizedDir, thumbnailsDir };

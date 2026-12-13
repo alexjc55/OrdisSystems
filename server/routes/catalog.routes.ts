@@ -2,7 +2,7 @@ import { Router } from "express";
 import { storage } from "../storage";
 import { isAuthenticated } from "../middleware/auth-guard";
 import { clearCachePattern } from "../middleware/cache";
-import { upload, processUploadedImage, optimizeImage, optimizeImagePng, isPngImage, generateThumbnail, optimizedDir, thumbnailsDir } from "../middleware/upload";
+import { upload, processUploadedImage, optimizeImage, optimizeImagePng, isPngImage, generateThumbnail, needsThumbnailRegeneration, THUMBNAIL_SIZE, optimizedDir, thumbnailsDir } from "../middleware/upload";
 import { insertCategorySchema, insertProductSchema, insertProductBranchAvailabilitySchema } from "@shared/schema";
 import { BRANCHES_ENABLED } from "../config";
 import { z } from "zod";
@@ -652,11 +652,11 @@ router.post('/admin/optimize-images', isAuthenticated, async (req: any, res) => 
           console.log(`✅ Оптимизировано ${file}: ${(originalSize / 1024).toFixed(1)}KB → ${(optimizedSize / 1024).toFixed(1)}KB`);
         }
 
-        if (!fs.existsSync(thumbnailPath)) {
-          await generateThumbnail(originalPath, thumbnailPath, 200);
+        if (await needsThumbnailRegeneration(thumbnailPath, THUMBNAIL_SIZE)) {
+          await generateThumbnail(originalPath, thumbnailPath, THUMBNAIL_SIZE);
           thumbnailsCreated++;
           didWork = true;
-          console.log(`🖼️ Создана миниатюра: ${nameWithoutExt}.jpg`);
+          console.log(`🖼️ Создана/обновлена миниатюра (${THUMBNAIL_SIZE}px): ${nameWithoutExt}.jpg`);
         }
 
         if (didWork) {
@@ -681,14 +681,14 @@ router.post('/admin/optimize-images', isAuthenticated, async (req: any, res) => 
         if (seenBaseNames.has(nameWithoutExt)) continue;
         optimizedOnlyCount++;
         const thumbnailPath = path.join(thumbnailsDir, `${nameWithoutExt}.jpg`);
-        if (fs.existsSync(thumbnailPath)) continue;
+        if (!(await needsThumbnailRegeneration(thumbnailPath, THUMBNAIL_SIZE))) continue;
 
         try {
           const sourcePath = path.join(optimizedDir, file);
-          await generateThumbnail(sourcePath, thumbnailPath, 200);
+          await generateThumbnail(sourcePath, thumbnailPath, THUMBNAIL_SIZE);
           thumbnailsCreated++;
           processed++;
-          console.log(`🖼️ Создана миниатюра из optimized: ${nameWithoutExt}.jpg`);
+          console.log(`🖼️ Создана/обновлена миниатюра из optimized (${THUMBNAIL_SIZE}px): ${nameWithoutExt}.jpg`);
         } catch (error) {
           console.error(`❌ Ошибка создания миниатюры для ${file}:`, error);
           errors++;

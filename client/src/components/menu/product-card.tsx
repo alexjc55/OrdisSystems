@@ -217,7 +217,7 @@ export default function ProductCard({ product, onCategoryClick }: ProductCardPro
   const productImageUrl = product.imageUrl || fallbackProductImage;
   const productThumbnailUrl = getThumbnailUrl(product.imageUrl) || productImageUrl;
 
-  // Card image uses the lighter 200px thumbnail with automatic fallback to the 800px image
+  // Card image uses the 400px thumbnail with automatic fallback to the 800px image
   const productImg = (
     <img
       src={productThumbnailUrl}
